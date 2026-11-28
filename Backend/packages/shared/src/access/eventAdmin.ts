@@ -22,7 +22,8 @@ export interface EventActor {
 type AdminFields = Pick<IEvent, 'created_by' | 'core_admins'>;
 
 export function isEventAdmin(event: AdminFields, actor?: EventActor | null): boolean {
-    if (!actor) return false;
+    // Core floor: a demoted creator or listed core admin is no longer an admin (security audit #2).
+    if (!actor || rank(actor.role) < rank('core')) return false;
     return (
         event.created_by === actor.id ||
         (event.core_admins ?? []).includes(actor.id) ||

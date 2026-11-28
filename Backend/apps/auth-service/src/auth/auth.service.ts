@@ -198,21 +198,32 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(input.password, 10);
     const verificationCode = sixDigits();
 
+    // A live pending row keeps the details it was created with (audit #1): a second POST for the
+    // same email must not swap in an attacker's password, username or name. It only rotates the code.
+    const live = await PendingRegistration.findOne({ email: input.email, expires_at: { $gt: new Date() } }).select('+password_hash');
     let pending: IPendingRegistration;
     try {
       pending = (await PendingRegistration.findOneAndUpdate(
         { email: input.email },
-        {
-          $set: {
-            username: input.username,
-            full_name: input.full_name,
-            password_hash: passwordHash,
-            code_hash: await bcrypt.hash(verificationCode, 10),
-            attempts: 0,
-            expires_at: new Date(Date.now() + MAIL_CODE_TTL_MS),
-          },
-          $setOnInsert: { _id: crypto.randomUUID() },
-        },
+        live
+          ? {
+              $set: {
+                code_hash: await bcrypt.hash(verificationCode, 10),
+                attempts: 0,
+                expires_at: new Date(Date.now() + MAIL_CODE_TTL_MS),
+              },
+            }
+          : {
+              $set: {
+                username: input.username,
+                full_name: input.full_name,
+                password_hash: passwordHash,
+                code_hash: await bcrypt.hash(verificationCode, 10),
+                attempts: 0,
+                expires_at: new Date(Date.now() + MAIL_CODE_TTL_MS),
+              },
+              $setOnInsert: { _id: crypto.randomUUID() },
+            },
         { upsert: true, returnDocument: 'after' }
       ))!;
     } catch (err) {

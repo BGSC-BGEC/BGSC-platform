@@ -4,22 +4,21 @@ on:
   pull_request:
     branches: [main, dev]
     paths:
-      - 'backend/**'
+      - 'Backend/**'
+
+permissions:
+  contents: read
 
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
 
     services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: bgsc
-          POSTGRES_PASSWORD: bgsc_pass
-          POSTGRES_DB: bgsc_test
-        ports: ['5432:5432']
+      mongodb:
+        image: mongo:7
+        ports: ['27017:27017']
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -45,27 +44,28 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: Backend/package-lock.json
 
       - name: Install dependencies
-        working-directory: backend
+        working-directory: Backend
         run: npm ci
 
       - name: Audit production dependencies
-        working-directory: backend
+        working-directory: Backend
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Lint
-        working-directory: backend
-        run: npm run lint
+      - name: Typecheck
+        working-directory: Backend
+        run: npm run typecheck
 
       - name: Run tests
-        working-directory: backend
-        run: npm run test:cov    # generates  report too
+        working-directory: Backend
+        run: npm test    # selfcheck + e2e (needs Mongo and Redis)
         env:
-          DATABASE_URL: postgresql://bgsc:bgsc_pass@localhost:5432/bgsc_test
+          MONGO_URI: mongodb://localhost:27017/bgsc_test
           REDIS_URL: redis://localhost:6379
-          JWT_SECRET: test_secret_do_not_use_in_prod
+          JWT_ACCESS_SECRET: test_access_secret_do_not_use_in_prod
+          JWT_REFRESH_SECRET: test_refresh_secret_do_not_use_in_prod
 
   docker-build:
     runs-on: ubuntu-latest
@@ -78,6 +78,6 @@ jobs:
       - name: Build Docker image
         uses: docker/build-push-action@v5
         with:
-          context: ./backend
+          context: ./Backend
           push: false          # just build, don't push on PRs
           tags: bgsc-backend:pr-${{ github.event.number }}

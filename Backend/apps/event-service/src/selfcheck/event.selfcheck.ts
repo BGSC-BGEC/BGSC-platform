@@ -139,6 +139,9 @@ assert.ok(isEventAdmin(ev, { id: 'a', role: 'core' }));
 assert.ok(isEventAdmin(ev, { id: 'z', role: 'coordinator' }));
 assert.ok(!isEventAdmin(ev, { id: 'z', role: 'core' }), 'an unrelated core is not an event admin');
 assert.ok(!isEventAdmin(ev, undefined));
+// A creator or listed core admin who was demoted to user is no longer an admin (audit #2).
+assert.ok(!isEventAdmin({ created_by: 'c', core_admins: ['a'] }, { id: 'c', role: 'user' }), 'a demoted creator is not an admin');
+assert.ok(!isEventAdmin({ created_by: 'c', core_admins: ['a'] }, { id: 'a', role: 'member' }), 'a demoted core admin is not an admin');
 
 // 12. Links a browser renders are http(s) or our own uploads; attendance ids are uuids.
 assert.strictEqual(UpdateEventSchema.safeParse({ rules_pdf_url: 'javascript:alert(1)' }).success, false, 'javascript: url refused');

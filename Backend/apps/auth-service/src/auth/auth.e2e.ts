@@ -411,6 +411,19 @@ async function main() {
     assert.ok(await bcrypt.compare(PASSWORD, pendingRow.password_hash), 'and the password as the bcrypt the account will hold');
     await assert.rejects(() => AuthService.register({ ...reg, email: `other_${regName}@authe2e.local` }),
         (e: any) => e.status === 409 && e.code === 'conflict', 'a live pending sign-up holds its username against other addresses');
+    // Audit #1: a second sign-up for the same address rotates the code but keeps the first password.
+    // Runs on its own address so it doesn't consume the pending row the checks below still need.
+    const takeName = `take_${Date.now()}`;
+    const take = { email: `${takeName}@authe2e.local`, username: takeName, password: PASSWORD, full_name: 'Victim' };
+    await mailedCode(() => AuthService.register(take));
+    const firstHash = (await PendingRegistration.findOne({ email: take.email }).select('+password_hash'))!.password_hash;
+    const takeoverCode = await mailedCode(() => AuthService.register({ ...take, password: 'Att4cker!Passw0rd', full_name: 'Attacker' }));
+    assert.ok(/^\d{6}$/.test(takeoverCode), 'a re-registration still mails a fresh code');
+    const afterTakeover = (await PendingRegistration.findOne({ email: take.email }).select('+password_hash'))!;
+    assert.strictEqual(afterTakeover.password_hash, firstHash, 'and keeps the first password hash');
+    assert.strictEqual(await outcome(AuthService.verifyRegistration(take.email, takeoverCode)), 'ok', 'the latest code completes sign-up');
+    assert.ok(await AuthService.login({ login: take.email, password: PASSWORD }), 'the original password logs in');
+    assert.strictEqual(await outcome(AuthService.login({ login: take.email, password: 'Att4cker!Passw0rd' })), '401:unauthorized', 'the attacker password does not');
     assert.strictEqual(await outcome(AuthService.verifyRegistration(reg.email, regCode === '000000' ? '111111' : '000000')),
         '400:invalid_otp', 'a wrong code is refused');
     assert.strictEqual(await outcome(AuthService.verifyRegistration('nobody@authe2e.local', regCode)), '400:no_pending_registration');

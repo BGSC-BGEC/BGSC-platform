@@ -103,9 +103,10 @@ export const CreateEventSchema = z.object({
     core_admins: z.array(z.string().min(1)).max(20).default([]),
 
     points_pool: z.object({
-        participation: z.number().nonnegative().default(10),
-        podium_multipliers: z.array(z.number().positive()).default([3, 2, 1.5]),
-        sponsor_bonus: z.number().nonnegative().default(0),
+        // Caps: security audit #3. An uncapped `participation` is paid straight out on attendance.
+        participation: z.number().nonnegative().max(1000).default(10),
+        podium_multipliers: z.array(z.number().positive().max(10)).max(10).default([3, 2, 1.5]),
+        sponsor_bonus: z.number().nonnegative().max(1000).default(0),
         investment_enabled: z.boolean().default(false),
         investment_cap: z.number().positive().nullable().default(null),
     }).default({ participation: 10, podium_multipliers: [3, 2, 1.5], sponsor_bonus: 0, investment_enabled: false, investment_cap: null }),
