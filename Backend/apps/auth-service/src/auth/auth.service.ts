@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { AuditLog, IPendingRegistration, IUser, PendingRegistration, RESERVED_USERNAMES, ServiceError, TOKEN_ALGORITHMS, User, UserRole, UserStatus, config, publish, recordAudit, restorableUntil } from '@bgsc/shared';
+import { AuditLog, IPendingRegistration, IUser, PendingRegistration, RESERVED_USERNAMES, ServiceError, TOKEN_ALGORITHMS, User, UserRole, UserStatus, config, publish, recordAudit, restorableUntil, roleRank } from '@bgsc/shared';
 import { MAIL_CODE_TTL_MIN, MailerService } from './mailer.service';
 import {
   RegisterInput,
@@ -380,6 +380,13 @@ export class AuthService {
 
     // DELETED is handled above with a countdown, which is why login does not simply delegate.
     this.assertUsable(user);
+
+    // Web console is staff only. Checked after the password, so the refusal reveals nothing
+    // about the account to someone who doesn't know its password. Same generic 403 for every role
+    // below member, so a guest and a user can't tell each other apart.
+    if (input.client === 'web' && roleRank(user.role) < roleRank('member')) {
+      throw new ServiceError(403, 'forbidden');
+    }
 
     // Conditional on the password hash and status just checked. A password reset (or a suspension)
     // landing between the compare and this write used to be overwritten by a fresh session minted

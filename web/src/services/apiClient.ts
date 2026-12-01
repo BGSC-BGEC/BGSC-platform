@@ -1,3 +1,5 @@
+import { clearSession, getSession, setSession } from './sessionStore'
+
 const BASE_URL: string =
   (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3000'
 
@@ -26,10 +28,8 @@ export function onSessionExpired(listener: SessionExpiredListener): () => void {
   return () => sessionExpiredListeners.delete(listener)
 }
 
-function clearSession() {
-  localStorage.removeItem('auth_token')
-  localStorage.removeItem('refresh_token')
-  localStorage.removeItem('auth_user')
+function clearSessionAndNotify() {
+  clearSession()
   sessionExpiredListeners.forEach((listener) => listener())
 }
 
@@ -47,7 +47,7 @@ function refreshAccessToken(): Promise<RefreshResult> {
 }
 
 async function doRefresh(): Promise<RefreshResult> {
-  const refreshToken = localStorage.getItem('refresh_token')
+  const refreshToken = getSession('refresh_token')
   if (!refreshToken) return { kind: 'rejected' }
 
   let res: Response
@@ -67,8 +67,8 @@ async function doRefresh(): Promise<RefreshResult> {
   if (res.status === 401 || res.status === 403) {
     // Another tab may have rotated the token while we were waiting; if so,
     // our token was just retired and the stored one is still valid.
-    const currentRefresh = localStorage.getItem('refresh_token')
-    const currentAccess = localStorage.getItem('auth_token')
+    const currentRefresh = getSession('refresh_token')
+    const currentAccess = getSession('auth_token')
     if (currentRefresh && currentRefresh !== refreshToken && currentAccess) {
       return { kind: 'ok', token: currentAccess }
     }
@@ -81,9 +81,9 @@ async function doRefresh(): Promise<RefreshResult> {
     const result = await res.json()
     const tokens = result?.data?.tokens || result?.tokens
     if (tokens?.access_token) {
-      localStorage.setItem('auth_token', tokens.access_token)
+      setSession('auth_token', tokens.access_token)
       if (tokens.refresh_token) {
-        localStorage.setItem('refresh_token', tokens.refresh_token)
+        setSession('refresh_token', tokens.refresh_token)
       }
       return { kind: 'ok', token: tokens.access_token as string }
     }
@@ -106,7 +106,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     'Content-Type': isBinary ? (body as Blob).type || 'application/octet-stream' : 'application/json',
   }
 
-  const token = localStorage.getItem('auth_token') || localStorage.getItem('token')
+  const token = getSession('auth_token')
   if (token) {
     defaultHeaders['Authorization'] = `Bearer ${token}`
   }
@@ -135,7 +135,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   ) {
     // Token already replaced (by a refresh that finished while this request
     // was in flight, or by another tab): just retry with the current one.
-    const currentToken = localStorage.getItem('auth_token')
+    const currentToken = getSession('auth_token')
     if (currentToken && currentToken !== token) {
       return request<T>(endpoint, { ...options, _retry: true })
     }
@@ -144,9 +144,9 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     if (outcome.kind === 'ok') {
       return request<T>(endpoint, { ...options, _retry: true })
     }
-    if (outcome.kind === 'rejected' && localStorage.getItem('auth_token') === token) {
+    if (outcome.kind === 'rejected' && getSession('auth_token') === token) {
       // Only the first waiter clears; later ones see tokens already gone
-      clearSession()
+      clearSessionAndNotify()
     }
   }
 

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useId, useMemo, forwardRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Eye, EyeOff, KeyRound, Loader2, Check, AlertCircle, X, Shield, Sparkles } from "lucide-react";
+import { Eye, EyeOff, Loader2, Check, AlertCircle, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { UserRole } from "@/types/admin";
+import { apiClient } from "@/services/apiClient";
 import { DEFAULT_ASTRONAUT_IMAGE } from "@/assets/astronaut";
 
 export const useDarkMode = (): boolean => {
@@ -594,22 +594,15 @@ export interface SpaceLoginProps {
   title?: string;
   subtitle?: string;
   astronautSrc?: string;
-  onSubmit?: (data: { email: string; password: string; rememberMe: boolean; role?: UserRole }) => Promise<void> | void;
+  onSubmit?: (data: { email: string; password: string }) => Promise<void> | void;
   onForgotPassword?: () => void;
   onSignUp?: () => void;
-  onGoogleLogin?: () => void;
-  onSocialLogin?: (provider: "google" | "github" | "windows" | "passkey") => void;
   onBackToLanding?: () => void;
   className?: string;
   defaultEmail?: string;
-  showSocialButtons?: boolean;
   glassVariant?: GlassVariant;
   errorMessage?: string | null;
   onClearError?: () => void;
-  availableRoles?: UserRole[];
-  selectedRole?: UserRole;
-  onRoleChange?: (role: UserRole) => void;
-  isMockMode?: boolean;
 }
 
 export function SpaceLogin({
@@ -619,36 +612,22 @@ export function SpaceLogin({
   onSubmit,
   onForgotPassword,
   onSignUp,
-  onGoogleLogin,
-  onSocialLogin,
   onBackToLanding,
   className,
   defaultEmail = "",
-  showSocialButtons = true,
   glassVariant = "default",
   errorMessage,
   onClearError,
-  availableRoles = ["coordinator", "founder", "core"],
-  selectedRole = "coordinator",
-  onRoleChange,
-  isMockMode = false,
 }: SpaceLoginProps) {
   const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
-  const [role, setRole] = useState<UserRole>(selectedRole);
-  const [prevSelectedRole, setPrevSelectedRole] = useState(selectedRole);
-  if (selectedRole !== prevSelectedRole) {
-    setPrevSelectedRole(selectedRole);
-    setRole(selectedRole);
-  }
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
-  const [showOtherAuth, setShowOtherAuth] = useState(false);
+  const [forgotError, setForgotError] = useState<string | null>(null);
 
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
@@ -667,7 +646,7 @@ export function SpaceLogin({
 
     try {
       if (onSubmit) {
-        await onSubmit({ email, password, rememberMe, role });
+        await onSubmit({ email, password });
       } else {
         await new Promise((resolve) => setTimeout(resolve, 800));
       }
@@ -829,46 +808,8 @@ export function SpaceLogin({
               />
             </div>
 
-            {isMockMode && (
-              <div className="flex flex-col gap-2 p-3 rounded-xl bg-white/[0.03] border border-amber-500/20">
-                <span className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5" />
-                  <span>Mock Role Mode</span>
-                </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {availableRoles.map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => {
-                        setRole(r);
-                        onRoleChange?.(r);
-                      }}
-                      className={cn(
-                        "py-1.5 px-2 rounded-lg text-xs font-semibold capitalize border transition-all",
-                        role === r ? "bg-amber-500/25 text-amber-300 border-amber-500/40" : "bg-white/5 text-neutral-400 border-transparent hover:text-white"
-                      )}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             <div className="flex items-center justify-between text-xs pt-0.5">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <div
-                  onClick={() => setRememberMe(!rememberMe)}
-                  className={cn(
-                    "w-4 h-4 rounded border flex items-center justify-center transition-all",
-                    rememberMe ? "bg-amber-400 border-amber-400 text-black" : "border-neutral-600 bg-white/5"
-                  )}
-                >
-                  {rememberMe && <Check className="w-3 h-3 stroke-[3]" />}
-                </div>
-                <span className="text-neutral-300">Remember me</span>
-              </label>
+              <span />
 
               <button
                 type="button"
@@ -916,59 +857,6 @@ export function SpaceLogin({
                 Request Access
               </button>
             </div>
-
-            {showSocialButtons && (
-              <div className="flex flex-col gap-2 w-full mt-1.5">
-                <button
-                  type="button"
-                  onClick={() => (onGoogleLogin ? onGoogleLogin() : onSocialLogin?.("google"))}
-                  className="w-full h-12 py-3 px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 flex items-center justify-center gap-2.5 text-sm font-semibold text-white transition-colors shadow-sm cursor-pointer"
-                >
-                  <GoogleIcon className="w-4 h-4 text-amber-400" />
-                  <span>Continue with Campus Google</span>
-                </button>
-
-                {/* Collapsed Other Options */}
-                <div className="text-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowOtherAuth(!showOtherAuth)}
-                    className="text-[11px] text-neutral-400 hover:text-neutral-300 transition-colors cursor-pointer"
-                  >
-                    Other options {showOtherAuth ? "↑" : "↓"}
-                  </button>
-
-                  {showOtherAuth && (
-                    <div className="flex items-center justify-center gap-3 pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => onSocialLogin?.("github")}
-                        title="Sign in with GitHub"
-                        className="w-9 h-9 rounded-xl bg-[#242730]/70 hover:bg-[#2e323e] border border-white/10 flex items-center justify-center text-neutral-300 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <GitHubIcon className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSocialLogin?.("windows")}
-                        title="Sign in with Microsoft"
-                        className="w-9 h-9 rounded-xl bg-[#242730]/70 hover:bg-[#2e323e] border border-white/10 flex items-center justify-center text-neutral-300 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <WindowsIcon className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSocialLogin?.("passkey")}
-                        title="Sign in with Passkey"
-                        className="w-9 h-9 rounded-xl bg-[#242730]/70 hover:bg-[#2e323e] border border-white/10 flex items-center justify-center text-neutral-300 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <KeyRound className="w-3.5 h-3.5 -rotate-45" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
           </form>
         </motion.div>
         </div>
@@ -991,9 +879,18 @@ export function SpaceLogin({
                 </div>
               ) : (
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     if (!forgotEmail) return;
+                    try {
+                      await apiClient.post('/auth/forgot-password', { email: forgotEmail });
+                    } catch {
+                      // The backend answers the same for known and unknown addresses, so a failure
+                      // here is a network/server problem. Say so instead of claiming a link was sent.
+                      setForgotError('Could not send the reset link. Check your connection and try again.');
+                      return;
+                    }
+                    setForgotError(null);
                     setForgotSent(true);
                     setTimeout(() => {
                       setShowForgotModal(false);
@@ -1004,6 +901,7 @@ export function SpaceLogin({
                   className="flex flex-col gap-3"
                 >
                   <GlassInput type="email" required placeholder="name@goa.bits-pilani.ac.in" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
+                  {forgotError && <p className="text-xs text-red-300">{forgotError}</p>}
                   <button type="submit" className="w-full h-11 rounded-xl bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider">
                     Send Link
                   </button>

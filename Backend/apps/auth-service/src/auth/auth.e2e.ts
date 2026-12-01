@@ -84,6 +84,13 @@ async function activeUser(): Promise<string> {
     return id;
 }
 
+/** An active account at `role`, for the web-login gate. */
+async function roleUser(role: UserRole): Promise<{ id: string; email: string }> {
+    const id = await activeUser();
+    await User.updateOne({ _id: id }, { $set: { role } });
+    return { id, email: `${id}@authe2e.local` };
+}
+
 /** Status/code of a rejected promise, for concurrency tallies. */
 const outcome = (p: Promise<unknown>) =>
     p.then(() => 'ok', (e: any) => `${e.status}:${e.code}`);
@@ -314,6 +321,20 @@ async function main() {
     const racing = await Promise.all(Array.from({ length: 5 }, () => outcome(AuthService.refreshToken(rotated.refresh_token))));
     assert.strictEqual(racing.filter((r) => r === 'ok').length, 1, 'concurrent refreshes of one token: exactly one wins');
     assert.ok(await hashOf(), 'and the losers do not end the session the winner just rotated');
+
+    // ---- web login is staff only; mobile is unchanged -----------------------
+    for (const [role, staff] of [[UserRole.USER, false], [UserRole.GUEST, false], [UserRole.MEMBER, true],
+        [UserRole.CORE, true], [UserRole.COORDINATOR, true], [UserRole.FOUNDER, true]] as const) {
+        const u = await roleUser(role);
+        const web = await outcome(AuthService.login({ login: u.email, password: PASSWORD, client: 'web' }));
+        assert.strictEqual(web, staff ? 'ok' : '403:forbidden', `web login as ${role}`);
+        const mobile = await outcome(AuthService.login({ login: u.email, password: PASSWORD }));
+        assert.strictEqual(mobile, 'ok', `mobile login as ${role} still works`);
+    }
+    // A wrong password is still a 401, not a staff-check 403: the role is never disclosed without the password.
+    const guest = await roleUser(UserRole.GUEST);
+    assert.strictEqual(await outcome(AuthService.login({ login: guest.email, password: 'wrong-password', client: 'web' })),
+        '401:unauthorized', 'a wrong password on web is 401 for a guest');
 
     // ---- login discloses nothing without the password ------------------------
     const quietId = await seedDeletedUser(5);

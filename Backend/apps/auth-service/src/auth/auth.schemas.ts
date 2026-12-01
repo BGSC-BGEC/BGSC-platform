@@ -30,6 +30,8 @@ export const RegisterSchema = z.object({
 export const LoginSchema = z.object({
   login: z.string().trim().min(1),
   password: z.string().min(1),
+  /** Only the web console sends this. It adds the staff-only rule below; mobile omits it. */
+  client: z.literal('web').optional(),
 });
 
 export const RefreshTokenSchema = z.object({

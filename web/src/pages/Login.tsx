@@ -4,26 +4,16 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ShieldCheck, Mail, X } from 'lucide-react'
 import { SpaceLogin } from '@/components/ui/space-login'
 import { useAuthStore } from '@/stores/authStore'
-import type { UserRole } from '@/types/admin'
 
 interface LoginProps {
   title?: string
   subtitle?: string
-  availableRoles?: UserRole[]
 }
-
-const DEFAULT_ROLES: UserRole[] = ['coordinator', 'founder', 'core']
-const isMock = import.meta.env.VITE_USE_MOCK === 'true'
-const API_URL = (
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3000'
-).replace(/\/+$/, '')
 
 export const Login: React.FC<LoginProps> = ({
   title = 'BGSC Admin Console',
   subtitle = 'Coordinators, Core Organizers & Founders Access',
-  availableRoles = DEFAULT_ROLES,
 }) => {
-  const [role, setRole] = useState<UserRole>(availableRoles[0] || 'coordinator')
   const [showAccessModal, setShowAccessModal] = useState(false)
   const location = useLocation()
   const routeState = location.state as
@@ -36,25 +26,11 @@ export const Login: React.FC<LoginProps> = ({
   const { login } = useAuthStore()
   const navigate = useNavigate()
 
-  const handleGoogle = () => {
-    const from = routeState?.from
-    const returnPath = from ? from.pathname + (from.search ?? '') : '/dashboard'
-    window.location.assign(
-      `${API_URL}/auth/google?state=${encodeURIComponent(returnPath)}`
-    )
-  }
-
-  const handleSubmit = async (data: {
-    email: string
-    password: string
-    rememberMe: boolean
-    role?: UserRole
-  }) => {
+  const handleSubmit = async (data: { email: string; password: string }) => {
     setErrorMessage(null)
-    const effectiveRole = data.role || role
 
     try {
-      await login(data.email, data.password, effectiveRole)
+      await login(data.email, data.password)
       // Slight delay for celebratory feedback before navigation
       await new Promise((resolve) => setTimeout(resolve, 600))
       const from = routeState?.from
@@ -78,14 +54,8 @@ export const Login: React.FC<LoginProps> = ({
         onSubmit={handleSubmit}
         errorMessage={errorMessage}
         onClearError={() => setErrorMessage(null)}
-        onGoogleLogin={handleGoogle}
         onBackToLanding={() => navigate('/')}
         onSignUp={() => setShowAccessModal(true)}
-        availableRoles={availableRoles}
-        selectedRole={role}
-        onRoleChange={setRole}
-        isMockMode={isMock}
-        showSocialButtons={true}
         glassVariant="default"
       />
 
@@ -136,12 +106,18 @@ export const Login: React.FC<LoginProps> = ({
               </div>
 
               <div className="flex gap-2.5">
+                <a
+                  href="mailto:founders@bgsc.in?subject=BGSC%20console%20access%20request"
+                  className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider transition-colors text-center"
+                >
+                  Email founders
+                </a>
                 <button
                   type="button"
                   onClick={() => setShowAccessModal(false)}
-                  className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                 >
-                  Understood
+                  Close
                 </button>
               </div>
             </motion.div>

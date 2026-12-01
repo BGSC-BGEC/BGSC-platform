@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { AdminUser, UserRole } from '../types/admin'
+import type { AdminUser } from '../types/admin'
+import { clearSession, getSession, setRemember, setSession } from '../services/sessionStore'
 import { apiClient, onSessionExpired } from '../services/apiClient'
 
 const isMock = import.meta.env.VITE_USE_MOCK === 'true'
@@ -20,7 +21,7 @@ interface AuthState {
   login: (
     usernameOrEmail: string,
     password?: string,
-    role?: UserRole
+    rememberMe?: boolean
   ) => Promise<void>
   loginWithGoogleCode: (loginCode: string) => Promise<void>
   logout: () => Promise<void>
@@ -28,7 +29,7 @@ interface AuthState {
 
 const getInitialUser = (): AdminUser | null => {
   try {
-    const raw = localStorage.getItem('auth_user')
+    const raw = getSession('auth_user')
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -43,8 +44,8 @@ const applySession = (
   set: (state: Partial<AuthState>) => void
 ) => {
   if (result && result.tokens) {
-    localStorage.setItem('auth_token', result.tokens.access_token)
-    localStorage.setItem('refresh_token', result.tokens.refresh_token)
+    setSession('auth_token', result.tokens.access_token)
+    setSession('refresh_token', result.tokens.refresh_token)
   }
 
   if (result && result.user) {
@@ -57,7 +58,7 @@ const applySession = (
         result.user.points_balance ?? result.user.pointsBalance ?? 0,
     }
 
-    localStorage.setItem('auth_user', JSON.stringify(mappedUser))
+    setSession('auth_user', JSON.stringify(mappedUser))
     set({ status: 'authenticated', user: mappedUser })
   }
 }
@@ -69,7 +70,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   login: async (
     usernameOrEmail: string,
     password = '',
-    role: UserRole = 'coordinator'
+    rememberMe = true
   ) => {
     set({ status: 'loading' })
 
@@ -80,10 +81,11 @@ export const useAuthStore = create<AuthState>((set) => ({
         id: 'usr-dev-01',
         username: usernameOrEmail,
         email: `${usernameOrEmail}@bgsc.in`,
-        role,
+        role: 'coordinator',
         pointsBalance: 1250,
       }
-      localStorage.setItem('auth_user', JSON.stringify(mockUser))
+      setRemember(rememberMe)
+      setSession('auth_user', JSON.stringify(mockUser))
       set({ status: 'authenticated', user: mockUser })
       return
     }
@@ -92,8 +94,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       const result = await apiClient.post<LoginResponse>('/auth/login', {
         login: usernameOrEmail,
         password,
+        client: 'web',
       })
 
+      setRemember(rememberMe)
       applySession(result, set)
     } catch (err) {
       set({ status: 'unauthenticated', user: null })
@@ -115,7 +119,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    const refreshToken = localStorage.getItem('refresh_token')
+    const refreshToken = getSession('refresh_token')
     if (refreshToken) {
       try {
         await apiClient.post('/auth/logout', { refresh_token: refreshToken })
@@ -126,9 +130,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         )
       }
     }
-    localStorage.removeItem('auth_token')
-    localStorage.removeItem('refresh_token')
-    localStorage.removeItem('auth_user')
+    clearSession()
     set({ user: null, status: 'unauthenticated' })
   },
 }))
