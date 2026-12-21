@@ -27,6 +27,8 @@ export interface AuthResponse {
 
 export interface LoginDto {
   emailOrUsername: string;
+  /** false = tokens live only in memory for this app run (not persisted across restarts). */
+  keepSignedIn?: boolean;
   password?: string;
 }
 
@@ -84,8 +86,8 @@ function toE164(contact?: string): string | null {
   return /^\+\d{8,15}$/.test(digits) ? digits : null;
 }
 
-async function persist(result: AuthResult): Promise<AuthResponse> {
-  await tokenStorage.set(result.tokens.access_token, result.tokens.refresh_token);
+async function persist(result: AuthResult, keepSignedIn = true): Promise<AuthResponse> {
+  await tokenStorage.set(result.tokens.access_token, result.tokens.refresh_token, keepSignedIn);
   return { user: mapUser(result.user), token: result.tokens.access_token };
 }
 
@@ -133,7 +135,7 @@ export class AuthRepository {
         login: dto.emailOrUsername,
         password: dto.password,
       });
-      return persist(result);
+      return persist(result, dto.keepSignedIn ?? true);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         throw new Error('Incorrect email/username or password.');

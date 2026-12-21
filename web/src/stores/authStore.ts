@@ -3,7 +3,8 @@ import type { AdminUser } from '../types/admin'
 import { clearSession, getSession, setRemember, setSession } from '../services/sessionStore'
 import { apiClient, onSessionExpired } from '../services/apiClient'
 
-const isMock = import.meta.env.VITE_USE_MOCK === 'true'
+// Mock login must never be reachable from a production bundle.
+const isMock = import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true'
 
 interface LoginResponse {
   user: AdminUser & {

@@ -53,7 +53,7 @@ registrationRoutes.post(
     requireActiveUser(),
     validate({ query: UploadFileQuery }),
     uploadPrecheck,
-    raw({ type: ACCEPTED_MIMES, limit: FILE_MAX_BYTES }),
+    raw({ type: ACCEPTED_MIMES, limit: FILE_MAX_BYTES, inflate: false }),
     uploadFileHandler
 );
 

@@ -18,6 +18,8 @@ const Media = lazy(() => import('../pages/Media'))
 const Challenges = lazy(() => import('../pages/Challenges'))
 const HallOfFame = lazy(() => import('../pages/HallOfFame'))
 const PointsRules = lazy(() => import('../pages/PointsRules'))
+const Privacy = lazy(() => import('../pages/Privacy'))
+const Terms = lazy(() => import('../pages/Terms'))
 
 const PageLoader = () => (
   <div className="flex h-64 w-full items-center justify-center">
@@ -36,6 +38,8 @@ export const router = createBrowserRouter([
   { path: '/landing', element: withSuspense(Landing) },
   { path: '/login', element: withSuspense(Login) },
   { path: '/auth/callback', element: withSuspense(AuthCallback) },
+  { path: '/privacy', element: withSuspense(Privacy) },
+  { path: '/terms', element: withSuspense(Terms) },
   {
     element: (
       <RequireAuth>

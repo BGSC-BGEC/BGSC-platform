@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ShieldCheck, Mail, X } from 'lucide-react'
 import { SpaceLogin } from '@/components/ui/space-login'
 import { useAuthStore } from '@/stores/authStore'
+import { apiClient } from '@/services/apiClient'
 
 interface LoginProps {
   title?: string
@@ -26,11 +27,11 @@ export const Login: React.FC<LoginProps> = ({
   const { login } = useAuthStore()
   const navigate = useNavigate()
 
-  const handleSubmit = async (data: { email: string; password: string }) => {
+  const handleSubmit = async (data: { email: string; password: string; rememberMe: boolean }) => {
     setErrorMessage(null)
 
     try {
-      await login(data.email, data.password)
+      await login(data.email, data.password, data.rememberMe)
       // Slight delay for celebratory feedback before navigation
       await new Promise((resolve) => setTimeout(resolve, 600))
       const from = routeState?.from
@@ -46,12 +47,26 @@ export const Login: React.FC<LoginProps> = ({
     }
   }
 
+  const handleForgotPassword = async (email: string): Promise<void> => {
+    await apiClient.post('/auth/forgot-password', { email })
+  }
+
+  const handleResetPassword = async (data: { email: string; otp: string; newPassword: string }): Promise<void> => {
+    await apiClient.post('/auth/reset-password', {
+      email: data.email,
+      otp: data.otp,
+      new_password: data.newPassword,
+    })
+  }
+
   return (
     <>
       <SpaceLogin
         title={title}
         subtitle={subtitle}
         onSubmit={handleSubmit}
+        onForgotPassword={handleForgotPassword}
+        onResetPassword={handleResetPassword}
         errorMessage={errorMessage}
         onClearError={() => setErrorMessage(null)}
         onBackToLanding={() => navigate('/')}

@@ -9,8 +9,15 @@ import { Platform } from 'react-native';
  * On a physical device use your computer's LAN IP, e.g. http://192.168.1.20:3000
  */
 const FALLBACK_URL = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+const ENV_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
 
-export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || FALLBACK_URL).replace(/\/+$/, '');
+if (!__DEV__ && (!ENV_URL || !/^https:\/\//i.test(ENV_URL))) {
+  throw new Error(
+    'EXPO_PUBLIC_API_URL must be set to an https:// URL for production builds (refusing to fall back to localhost).',
+  );
+}
+
+export const API_BASE_URL = (ENV_URL || FALLBACK_URL).replace(/\/+$/, '');
 
 /** Upload URLs come back relative (`/uploads/...`); make them absolute for <Image>. */
 export function resolveMediaUrl(path?: string | null): string | undefined {

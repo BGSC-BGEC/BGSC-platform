@@ -324,7 +324,7 @@ async function main() {
     const creator = uuid();
     const evForm = uuid();
     const ev = await seedEvent({ formId: evForm, createdBy: creator });
-    await requireOwnerAdmin({ type: 'event', id: ev }, { id: creator, role: 'user' });
+    await requireOwnerAdmin({ type: 'event', id: ev }, { id: creator, role: 'core' });
     await assert.rejects(() => requireOwnerAdmin({ type: 'event', id: ev }, { id: uuid(), role: 'core' }), (err: any) => err.status === 403,
         'a core member who does not administer the event');
     await assert.rejects(() => requireOwnerAdmin({ type: 'event', id: uuid() }, { id: creator, role: 'founder' }), (err: any) => err.status === 404,

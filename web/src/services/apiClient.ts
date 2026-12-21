@@ -1,7 +1,14 @@
 import { clearSession, getSession, setSession } from './sessionStore'
 
-const BASE_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3000'
+const configuredBaseUrl = import.meta.env.VITE_API_URL as string | undefined
+
+if (import.meta.env.PROD && !configuredBaseUrl) {
+  throw new Error(
+    'VITE_API_URL is required for production builds (refusing to fall back to http://localhost:3000)'
+  )
+}
+
+export const API_BASE_URL: string = (configuredBaseUrl || 'http://localhost:3000').replace(/\/+$/, '')
 
 // Custom options interface allowing flexible JSON payloads
 interface RequestOptions extends Omit<RequestInit, 'body'> {
@@ -52,7 +59,7 @@ async function doRefresh(): Promise<RefreshResult> {
 
   let res: Response
   try {
-    const refreshUrl = `${BASE_URL.replace(/\/+$/, '')}/auth/refresh`
+    const refreshUrl = `${API_BASE_URL.replace(/\/+$/, '')}/auth/refresh`
     res = await fetch(refreshUrl, {
       method: 'POST',
       credentials: 'include',
@@ -97,7 +104,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   const { body, headers, _retry, ...customConfig } = options
 
   const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
-  const url = `${BASE_URL.replace(/\/+$/, '')}${normalizedEndpoint}`
+  const url = `${API_BASE_URL.replace(/\/+$/, '')}${normalizedEndpoint}`
 
   // A File/Blob body is sent as raw bytes with its own MIME type (the media and event-poster
   // endpoints read the request body directly); everything else is JSON.

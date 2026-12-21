@@ -11,6 +11,9 @@ let transport: nodemailer.Transporter | null = config.smtp.host
       // 465 is implicit TLS; 587 upgrades with STARTTLS, which nodemailer requires once offered.
       secure: config.smtp.port === 465,
       auth: config.smtp.user ? { user: config.smtp.user, pass: config.smtp.pass } : undefined,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
     })
   : null;
 

@@ -79,7 +79,7 @@ async function main(): Promise<void> {
     await new Promise((r) => server.once('listening', r));
     base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 
-    const host = await userWithToken('Host'); // creates the events below: their admin
+    const host = await userWithToken('Host', 'core'); // creates the events below: their admin
     const stranger = await userWithToken('Stranger');
     const core = await userWithToken('Core', 'core');
     const cap = await userWithToken('Captain');

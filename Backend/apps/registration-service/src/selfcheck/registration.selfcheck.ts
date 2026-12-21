@@ -212,7 +212,7 @@ async function main() {
     const teamForm = await formService.createForm({ owner: { type: 'event', id: teamEventId }, title: 'Teams', fields: [f({})], created_by: host });
     await formService.publishForm(teamForm._id);
     await seedEvent({ id: teamEventId, formId: teamForm._id, createdBy: host, teamSize: [1, 3] });
-    const hostAdmin = as(host); // the teamed event's creator: its admin
+    const hostAdmin = { id: host, role: 'core' }; // the teamed event's creator: its admin
     const submitTeamed = (userId: string, role: 'solo' | 'captain' | 'member') =>
         registrationService.submitRegistration({
             form_id: teamForm._id, owner: { type: 'event', id: teamEventId }, answers: { name: 'x' }, context: { event: { role } }, user_id: userId,

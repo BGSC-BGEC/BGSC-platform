@@ -287,7 +287,7 @@ export function restorableUntil(user: { deleted_at?: Date | null; deletion?: { r
  * `/users/<x>` segments User Service routes literally. A user with one of these names could never
  * be looked up by name — the literal route answers first.
  */
-export const RESERVED_USERNAMES: readonly string[] = ['me', 'search'];
+export const RESERVED_USERNAMES: readonly string[] = ['me', 'search', 'admin', 'founder', 'support', 'bgsc', 'moderator', 'system', 'root', 'official'];
 
 /**
  * Phone numbers are stored in one spelling, E.164, so the unique index on verified numbers sees

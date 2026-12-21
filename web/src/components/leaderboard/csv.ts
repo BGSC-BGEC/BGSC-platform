@@ -3,8 +3,8 @@
 function cell(value: unknown): string {
   if (value === null || value === undefined) return ''
   let s = String(value)
-  // Spreadsheet formula injection: a cell starting with = + - @ is executed by Excel/Sheets.
-  if (/^[=+\-@\t\r]/.test(s) && typeof value !== 'number') s = `'${s}`
+  // Spreadsheet formula injection: neutralize leading = + - @ (even after spaces) or control chars.
+  if ((/^[\s]*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s)) && typeof value !== 'number') s = `'${s}`
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 

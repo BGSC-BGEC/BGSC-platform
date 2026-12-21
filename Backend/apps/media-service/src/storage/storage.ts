@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { config } from '@bgsc/shared';
+import { Media, ServiceError, config } from '@bgsc/shared';
 
 /**
  * Media Service local disk storage layer (Spec §5.11.1 & §15.1).
@@ -23,6 +23,25 @@ export const PENDING_DIR = path.join(UPLOAD_DIR, '.pending');
 
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024; // 10MB
 export const VIDEO_MAX_BYTES = 50 * 1024 * 1024; // 50MB
+
+/** Disk headroom and platform-wide media cap before a new upload is written. */
+export const UPLOAD_MIN_FREE_BYTES = Number(process.env.UPLOAD_MIN_FREE_BYTES) || 500 * 1024 * 1024;
+export const UPLOAD_MAX_TOTAL_BYTES = Number(process.env.UPLOAD_MAX_TOTAL_BYTES) || 20 * 1024 * 1024 * 1024;
+
+export async function assertStorageQuota(incomingSize: number): Promise<void> {
+    await fs.mkdir(UPLOAD_DIR, { recursive: true });
+    const stats = await fs.statfs(UPLOAD_DIR);
+    if (stats.bavail * stats.bsize - incomingSize < UPLOAD_MIN_FREE_BYTES) {
+        throw new ServiceError(507, 'storage_quota_exceeded');
+    }
+    const [row] = await Media.aggregate<{ total: number }>([
+        { $match: { deleted_at: null } },
+        { $group: { _id: null, total: { $sum: '$size_bytes' } } },
+    ]);
+    if ((row?.total ?? 0) + incomingSize > UPLOAD_MAX_TOTAL_BYTES) {
+        throw new ServiceError(507, 'storage_quota_exceeded');
+    }
+}
 
 export const MEDIA_MIME_TYPES = {
     'image/jpeg': { ext: 'jpg', type: 'image' as const },

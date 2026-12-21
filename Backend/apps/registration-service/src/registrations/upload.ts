@@ -18,7 +18,11 @@ const recentUploads = (userId: string) =>
  */
 export async function uploadPrecheck(req: Request, _res: Response, next: NextFunction) {
     try {
-        const declared = Number(req.header('content-length') ?? 0);
+        const header = req.headers['content-length'];
+        const declared = Number(header);
+        if (header === undefined || !Number.isFinite(declared) || declared < 0) {
+            throw new ServiceError(411, 'length_required');
+        }
         if (declared > FILE_MAX_BYTES) throw new ServiceError(413, 'payload_too_large', { max_size_bytes: FILE_MAX_BYTES });
         if ((await recentUploads(req.user!.id)) >= UPLOADS_PER_HOUR) throw new ServiceError(429, 'upload_quota_exceeded');
         next();

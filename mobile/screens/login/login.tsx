@@ -59,7 +59,7 @@ export default function LoginScreen() {
     if (!password) errors.password = 'Enter your password.';
     setFieldErrors(errors);
     if (errors.login || errors.password) return;
-    await login(identifier.trim(), password);
+    await login(identifier.trim(), password, keepLoggedIn);
   };
 
   return (

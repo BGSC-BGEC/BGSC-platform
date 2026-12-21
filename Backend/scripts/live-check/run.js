@@ -435,7 +435,7 @@ async function bootstrap() {
         const r = await api('PATCH', `/users/${S.u[k].id}/role`, { as: 'founder', body: { role, reason: 'live harness bootstrap' }, expect: 200 });
         check(r.data && r.data.role === role, `role ${k} → ${role}`, r.data && r.data.role);
     }
-    await api('PATCH', `/users/${S.u.coord.id}/role`, { as: 'founder', body: { role: 'coordinator', reason: 'try' }, expect: 422, why: 'coordinator not assignable via API' });
+    await api('PATCH', `/users/${S.u.coord.id}/role`, { as: 'founder', body: { role: 'coordinator', reason: 'live harness bootstrap' }, expect: 200, why: 'founder can assign coordinator' });
     await api('PATCH', `/users/${S.u.founder.id}/role`, { as: 'founder', body: { role: 'core', reason: 'self' }, expect: 409, why: 'cannot_change_own_role' });
     await api('PATCH', `/users/${S.u.userB.id}/role`, { as: 'coreA', body: { role: 'member', reason: 'x' }, expect: 403 });
 

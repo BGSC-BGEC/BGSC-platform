@@ -13,6 +13,7 @@ import {
   type RegistrationForm,
   type EventRegistration,
 } from '../../services/registrationService'
+import { downloadCsv, csvSafeName } from '../leaderboard/csv'
 
 export interface EventDetailModalProps {
   event: ClubEvent | null
@@ -253,31 +254,22 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
   const handleExportRegistrations = () => {
     const answerKeys = [...new Set(registrations.flatMap((r) => Object.keys(r.answers)))]
     const header = ['Name', 'User ID', 'Role', 'Status', 'Attended', 'Base Price', 'Registered', ...answerKeys]
-    const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-    const rows = registrations.map((r) =>
-      [
-        r.displayName,
-        r.userId,
-        r.role,
-        r.status,
-        r.attended ? 'yes' : 'no',
-        r.basePrice ?? '',
-        r.createdAt,
-        ...answerKeys.map((k) => (typeof r.answers[k] === 'object' ? JSON.stringify(r.answers[k]) : r.answers[k])),
-      ]
-        .map(cell)
-        .join(',')
+    const rows = registrations.map((r) => [
+      r.displayName,
+      r.userId,
+      r.role,
+      r.status,
+      r.attended ? 'yes' : 'no',
+      r.basePrice ?? '',
+      r.createdAt,
+      ...answerKeys.map((k) => (typeof r.answers[k] === 'object' ? JSON.stringify(r.answers[k]) : r.answers[k])),
+    ])
+    const dateStr = new Date().toISOString().slice(0, 10)
+    downloadCsv(
+      `${csvSafeName(event.slug || event.id)}-registrations-${dateStr}.csv`,
+      header,
+      rows
     )
-    const csv = [header.map(cell).join(','), ...rows].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${event.slug || event.id}-registrations-${new Date().toISOString().slice(0, 10)}.csv`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
   }
 
   const handleRemoveFromPool = async (captain: EventCaptain) => {

@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient'
+import { apiClient, API_BASE_URL } from './apiClient'
 import { mapBackendEvent } from './eventService'
 import { mapBackendStanding, type RawBackendStanding } from './leaderboardService'
 import { getLots } from './auctionService'
@@ -11,9 +11,6 @@ import type { LeaderboardEntry } from '../types/leaderboard'
  * independently: one failing (e.g. a coordinator-only route) leaves its cards empty with an error
  * instead of blanking the whole page — and never substitutes sample data.
  */
-
-const BASE_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3000'
 
 // Hard caps so a large deployment cannot turn one dashboard load into hundreds of requests.
 const USER_PAGE_SIZE = 100
@@ -160,7 +157,7 @@ export async function fetchTopAuctionSales(events: DashboardEvent[]): Promise<Au
 export async function fetchGatewayHealth(): Promise<GatewayHealth> {
   const started = performance.now()
   try {
-    const res = await fetch(`${BASE_URL.replace(/\/+$/, '')}/health`, { cache: 'no-store' })
+    const res = await fetch(`${API_BASE_URL.replace(/\/+$/, '')}/health`, { cache: 'no-store' })
     const latencyMs = Math.round(performance.now() - started)
     if (!res.ok) return { ok: false, latencyMs, uptimeSeconds: null, env: null }
     const body = (await res.json()) as { status?: string; uptime_s?: number; env?: string }
@@ -184,9 +181,17 @@ export interface DashboardData {
   loadedAt: Date
 }
 
-export async function loadDashboard(): Promise<DashboardData> {
+export interface LoadDashboardOptions {
+  /** False for users without users.view (e.g. core): skip GET /users instead of getting a 403. */
+  canViewUsers?: boolean
+}
+
+export async function loadDashboard(options: LoadDashboardOptions = {}): Promise<DashboardData> {
+  const canViewUsers = options.canViewUsers ?? true
   const [users, events, leaderboard, health] = await Promise.all([
-    settle(fetchAllUsers),
+    canViewUsers
+      ? settle(fetchAllUsers)
+      : Promise.resolve<Result<Paged<DashboardUser>>>({ ok: true, data: { items: [], truncated: false } }),
     settle(fetchAllEvents),
     // Not leaderboardService.getGlobalLeaderboard: it swallows errors into [], so an empty board
     // and a failed request would look alike here.

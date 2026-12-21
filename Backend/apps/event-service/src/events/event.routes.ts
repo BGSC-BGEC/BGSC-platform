@@ -85,6 +85,6 @@ eventRoutes.post(
     requireAuth,
     requireActiveUser(UserRole.CORE),
     validate({ params: RefParamSchema }),
-    raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: IMAGE_MAX_BYTES }),
+    raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: IMAGE_MAX_BYTES, inflate: false }),
     c.uploadMedia
 );

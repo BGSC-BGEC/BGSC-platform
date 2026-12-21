@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useId, useMemo, forwardRef } from "
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, Loader2, Check, AlertCircle, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { apiClient } from "@/services/apiClient";
 import { DEFAULT_ASTRONAUT_IMAGE } from "@/assets/astronaut";
 
 export const useDarkMode = (): boolean => {
@@ -594,8 +593,9 @@ export interface SpaceLoginProps {
   title?: string;
   subtitle?: string;
   astronautSrc?: string;
-  onSubmit?: (data: { email: string; password: string }) => Promise<void> | void;
-  onForgotPassword?: () => void;
+  onSubmit?: (data: { email: string; password: string; rememberMe: boolean }) => Promise<void> | void;
+  onForgotPassword?: (email: string) => Promise<void> | void;
+  onResetPassword?: (data: { email: string; otp: string; newPassword: string }) => Promise<void> | void;
   onSignUp?: () => void;
   onBackToLanding?: () => void;
   className?: string;
@@ -611,6 +611,7 @@ export function SpaceLogin({
   astronautSrc = DEFAULT_ASTRONAUT_IMAGE,
   onSubmit,
   onForgotPassword,
+  onResetPassword,
   onSignUp,
   onBackToLanding,
   className,
@@ -622,11 +623,17 @@ export function SpaceLogin({
   const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotEmail, setForgotEmail] = useState(defaultEmail);
+  const [forgotOtp, setForgotOtp] = useState("");
+  const [forgotPassword, setForgotPassword] = useState("");
+  const [forgotPasswordConfirm, setForgotPasswordConfirm] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState<string | null>(null);
 
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
@@ -646,7 +653,7 @@ export function SpaceLogin({
 
     try {
       if (onSubmit) {
-        await onSubmit({ email, password });
+        await onSubmit({ email, password, rememberMe });
       } else {
         await new Promise((resolve) => setTimeout(resolve, 800));
       }
@@ -657,6 +664,84 @@ export function SpaceLogin({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const closeForgotModal = () => {
+    setShowForgotModal(false);
+    setForgotSent(false);
+    setForgotSuccess(false);
+    setForgotOtp("");
+    setForgotPassword("");
+    setForgotPasswordConfirm("");
+    setForgotError(null);
+  };
+
+  const sendResetCode = async () => {
+    const normalizedEmail = forgotEmail.trim().toLowerCase();
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      setForgotError("Enter the email linked to your BGSC account.");
+      return;
+    }
+
+    setForgotLoading(true);
+    setForgotError(null);
+    try {
+      if (!onForgotPassword) throw new Error("Password recovery is unavailable.");
+      await onForgotPassword(normalizedEmail);
+      setForgotEmail(normalizedEmail);
+      setForgotSent(true);
+    } catch (err) {
+      setForgotError(err instanceof Error ? err.message : "Could not send the reset code. Try again.");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendResetCode();
+  };
+
+  const handleResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (forgotOtp.length !== 6) {
+      setForgotError("Enter the 6-digit code from the email.");
+      return;
+    }
+    if (forgotPassword.length < 8) {
+      setForgotError("Passwords must be at least 8 characters.");
+      return;
+    }
+    if (forgotPassword !== forgotPasswordConfirm) {
+      setForgotError("The passwords do not match.");
+      return;
+    }
+
+    setForgotLoading(true);
+    setForgotError(null);
+    try {
+      if (!onResetPassword) throw new Error("Password recovery is unavailable.");
+      await onResetPassword({ email: forgotEmail, otp: forgotOtp, newPassword: forgotPassword });
+      setForgotSuccess(true);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not reset the password. Try again.";
+      setForgotError(
+        message === "invalid_or_expired_code"
+          ? "That code is incorrect or has expired. Request a new code and try again."
+          : message
+      );
+      setForgotOtp("");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const openForgotModal = () => {
+    setForgotEmail(email.trim() || defaultEmail);
+    setForgotError(null);
+    setForgotSent(false);
+    setForgotSuccess(false);
+    setShowForgotModal(true);
   };
 
   return (
@@ -808,15 +893,28 @@ export function SpaceLogin({
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs pt-0.5">
-              <span />
-
+            <div className="flex items-center justify-between gap-3 text-xs pt-0.5">
+              <label className="flex items-center gap-2 cursor-pointer select-none text-neutral-300">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={rememberMe}
+                  onClick={() => setRememberMe(!rememberMe)}
+                  className={cn(
+                    "w-4 h-4 rounded border flex items-center justify-center transition-all",
+                    rememberMe ? "bg-amber-400 border-amber-400 text-black" : "border-neutral-600 bg-white/5"
+                  )}
+                >
+                  {rememberMe && <Check className="w-3 h-3 stroke-[3]" />}
+                </button>
+                <span>Keep me signed in</span>
+              </label>
               <button
                 type="button"
-                onClick={() => (onForgotPassword ? onForgotPassword() : setShowForgotModal(true))}
+                onClick={openForgotModal}
                 className="text-neutral-300 hover:text-amber-400 transition-colors"
               >
-                Forgot Password?
+                Forgot password?
               </button>
             </div>
 
@@ -862,48 +960,123 @@ export function SpaceLogin({
         </div>
       </div>
 
-      {/* Forgot Password Modal */}
       <AnimatePresence>
         {showForgotModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="w-full max-w-md p-6 rounded-2xl bg-[#090d1a] border border-white/15 text-white shadow-2xl relative">
-              <button type="button" onClick={() => setShowForgotModal(false)} className="absolute top-4 right-4 p-1 text-neutral-400 hover:text-white">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="forgot-password-title"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative w-full max-w-md p-6 rounded-2xl bg-[#090d1a] border border-white/15 text-white shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={closeForgotModal}
+                aria-label="Close password recovery"
+                className="absolute top-4 right-4 p-1 text-neutral-400 hover:text-white"
+              >
                 <X className="w-4 h-4" />
               </button>
-              <h3 className="text-lg font-bold mb-2">Password Recovery</h3>
-              <p className="text-xs text-neutral-400 mb-4">Enter your institutional email to receive recovery instructions.</p>
-              {forgotSent ? (
-                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-                  <Check className="w-4 h-4" />
-                  <span>Recovery link sent! Check your inbox.</span>
+              <h2 id="forgot-password-title" className="text-lg font-bold mb-2">Password recovery</h2>
+
+              {forgotSuccess ? (
+                <div className="space-y-4">
+                  <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+                    <Check className="w-4 h-4" />
+                    <span>Password updated. Sign in with your new password.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeForgotModal}
+                    className="w-full h-11 rounded-xl bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider"
+                  >
+                    Return to sign in
+                  </button>
                 </div>
-              ) : (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (!forgotEmail) return;
-                    try {
-                      await apiClient.post('/auth/forgot-password', { email: forgotEmail });
-                    } catch {
-                      // The backend answers the same for known and unknown addresses, so a failure
-                      // here is a network/server problem. Say so instead of claiming a link was sent.
-                      setForgotError('Could not send the reset link. Check your connection and try again.');
-                      return;
-                    }
-                    setForgotError(null);
-                    setForgotSent(true);
-                    setTimeout(() => {
-                      setShowForgotModal(false);
-                      setForgotSent(false);
-                      setForgotEmail("");
-                    }, 1800);
-                  }}
-                  className="flex flex-col gap-3"
-                >
-                  <GlassInput type="email" required placeholder="name@goa.bits-pilani.ac.in" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
+              ) : !forgotSent ? (
+                <form onSubmit={handleForgotSubmit} className="flex flex-col gap-3">
+                  <p className="text-xs text-neutral-400">We will email a 6-digit code to reset your password.</p>
+                  <GlassInput
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="name@bgsc.in"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    variant={glassVariant}
+                    isError={Boolean(forgotError)}
+                  />
                   {forgotError && <p className="text-xs text-red-300">{forgotError}</p>}
-                  <button type="submit" className="w-full h-11 rounded-xl bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider">
-                    Send Link
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="w-full h-11 rounded-xl bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider disabled:opacity-60"
+                  >
+                    {forgotLoading ? "Sending..." : "Send reset code"}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleResetSubmit} className="flex flex-col gap-3">
+                  <p className="text-xs text-neutral-400">
+                    If an account exists for <span className="text-neutral-200">{forgotEmail}</span>, a code is on its way.
+                  </p>
+                  <GlassInput
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    placeholder="6-digit code"
+                    value={forgotOtp}
+                    onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ""))}
+                    variant={glassVariant}
+                    isError={Boolean(forgotError)}
+                  />
+                  <GlassInput
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    placeholder="New password"
+                    value={forgotPassword}
+                    onChange={(e) => setForgotPassword(e.target.value)}
+                    variant={glassVariant}
+                    isError={Boolean(forgotError)}
+                  />
+                  <GlassInput
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    placeholder="Confirm new password"
+                    value={forgotPasswordConfirm}
+                    onChange={(e) => setForgotPasswordConfirm(e.target.value)}
+                    variant={glassVariant}
+                    isError={Boolean(forgotError)}
+                  />
+                  {forgotError && <p className="text-xs text-red-300">{forgotError}</p>}
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="w-full h-11 rounded-xl bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider disabled:opacity-60"
+                  >
+                    {forgotLoading ? "Updating..." : "Reset password"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={forgotLoading}
+                    onClick={() => void sendResetCode()}
+                    className="text-xs text-neutral-400 hover:text-amber-400 disabled:opacity-60"
+                  >
+                    Resend code
                   </button>
                 </form>
               )}

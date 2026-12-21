@@ -27,6 +27,8 @@ const SUGGESTED_INTERESTS = [
   'Web Dev', 'AI / ML',
 ] as const;
 
+const PHONE_OTP_ENABLED = process.env.EXPO_PUBLIC_ENABLE_PHONE_OTP === 'true';
+
 export default function EditProfile() {
   const navigation = useNavigation<any>();
   const { refreshUser } = useAuth();
@@ -77,12 +79,12 @@ export default function EditProfile() {
           title="Phone verification"
           subtitle={profile.data.profile.phone_number || 'Add and verify your phone number'}
           trailing={<Badge label={profile.data.is_phone_verified ? 'Verified' : 'Verify'} variant={profile.data.is_phone_verified ? 'success' : 'warning'} />}
-          onPress={() => navigation.navigate('PhoneOtp')}
+          onPress={PHONE_OTP_ENABLED ? () => navigation.navigate('PhoneOtp') : undefined}
         />
         <Typography variant="caption" color="textMuted">Email changes are not available yet. Tap phone verification to verify via SMS OTP.</Typography>
       </Card>
       <TextInput label="PHONE" value={form.phone_number} onChangeText={set('phone_number')} keyboardType="phone-pad" maxLength={25} error={errors.phone_number} helperText="Use your country code. Changing your phone resets its verification." disabled={busy} />
-      <Button label={profile.data.is_phone_verified ? 'Verify another number' : 'Verify phone'} variant="outline" onPress={() => navigation.navigate('PhoneOtp')} disabled={busy} />
+      {PHONE_OTP_ENABLED && <Button label={profile.data.is_phone_verified ? 'Verify another number' : 'Verify phone'} variant="outline" onPress={() => navigation.navigate('PhoneOtp')} disabled={busy} />}
       <SectionHeader title="Interests" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {SUGGESTED_INTERESTS.map((label) => (

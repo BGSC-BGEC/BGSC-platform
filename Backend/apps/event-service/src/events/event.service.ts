@@ -24,6 +24,12 @@ import { invalidateAuctionLiveCache } from '../auction/cache';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PRODUCER = 'event-service';
 
+/**
+ * Public event reads deliberately omit the unbounded seat-holder bookkeeping array. Keep that
+ * projection visible in the type instead of treating a partial document as a complete IEvent.
+ */
+type EventWithoutSeatHolders = Omit<IEvent, 'seat_holders'>;
+
 function isUuid(val: string): boolean {
     return UUID_RE.test(val);
 }
@@ -105,7 +111,7 @@ export function validateEventInvariants(input: Partial<CreateEventInput>): void 
  * specific checks above cover the common mistakes with their own codes; this runs the hook itself so
  * every other rule (form_id for non-DE, team sizes, elim_after_n, podium multipliers, ...) is a 422.
  */
-async function assertValid(doc: IEvent): Promise<void> {
+async function assertValid(doc: Pick<IEvent, 'validate'>): Promise<void> {
     try {
         await doc.validate();
     } catch (err) {
@@ -219,7 +225,7 @@ export async function listEvents(
     query: QueryEventsInput,
     viewer?: Actor
 ): Promise<{
-    events: IEvent[];
+    events: EventWithoutSeatHolders[];
     next_cursor: string | null;
     total?: number;
     page?: number;
@@ -257,7 +263,7 @@ export async function listEvents(
     }
 
     // `seat_holders` is internal bookkeeping (and grows with the event), not list payload.
-    const projection = { seat_holders: 0 };
+    const projection = { seat_holders: 0 as const };
 
     // Page-based pagination (for admin dashboard / list views)
     if (query.page) {
@@ -295,7 +301,7 @@ export async function listEvents(
     return { events: results, next_cursor: nextCursor, limit };
 }
 
-export async function findByRef(ref: string, viewer?: Actor): Promise<IEvent> {
+export async function findByRef(ref: string, viewer?: Actor): Promise<EventWithoutSeatHolders> {
     const query = isUuid(ref) ? { _id: ref, deleted_at: null } : { slug: ref.toLowerCase(), deleted_at: null };
 
     const event = await Event.findOne(query, { seat_holders: 0 });
@@ -310,7 +316,7 @@ const AUCTION_DONE: AuctionStatus[] = ['not_started', 'finished'];
 
 const NESTED_KEYS = new Set(['registration', 'teaming', 'points_pool', 'scoring', 'leaderboard']);
 
-export async function updateEvent(ref: string, actor: Actor, input: UpdateEventInput): Promise<IEvent> {
+export async function updateEvent(ref: string, actor: Actor, input: UpdateEventInput): Promise<EventWithoutSeatHolders> {
     const event = await findByRef(ref, actor);
     assertEventAdmin(event, actor);
 
@@ -633,7 +639,8 @@ export async function getMyEventRegistration(ref: string, userId: string): Promi
  * Admin reads of an event's registrations: its own admins only, and still core+ — a creator or listed
  * admin demoted to `user` no longer reads the full list (the route has no role floor).
  */
-const hasAdminRead = (event: IEvent, viewer?: Actor) => Boolean(viewer && atLeast(viewer.role, UserRole.CORE) && isEventAdmin(event, viewer));
+const hasAdminRead = (event: Pick<IEvent, 'created_by' | 'core_admins'>, viewer?: Actor) =>
+    Boolean(viewer && atLeast(viewer.role, UserRole.CORE) && isEventAdmin(event, viewer));
 
 export async function getEventParticipants(ref: string, query: QueryParticipantsInput, viewer?: Actor) {
     const event = await findByRef(ref, viewer);
@@ -857,7 +864,7 @@ export async function getEventAttendance(ref: string, viewer: Actor) {
  * Auction captains (type 'ALL' only)
  * ------------------------------------------------------------------ */
 
-function assertAuctionLeague(event: IEvent): void {
+function assertAuctionLeague(event: Pick<IEvent, 'type' | 'auction'>): void {
     // The invariant is "auction != null exactly when type == 'ALL'". Creating an auction block on any
     // other type broke every later save of that event with a 500.
     if (event.type !== 'ALL' || !event.auction) {
@@ -865,7 +872,7 @@ function assertAuctionLeague(event: IEvent): void {
     }
 }
 
-export async function addEventCaptain(ref: string, userId: string, actor: Actor): Promise<IEvent> {
+export async function addEventCaptain(ref: string, userId: string, actor: Actor): Promise<EventWithoutSeatHolders> {
     const event = await findByRef(ref, actor);
     assertEventAdmin(event, actor);
     assertAuctionLeague(event);
@@ -885,7 +892,7 @@ export async function addEventCaptain(ref: string, userId: string, actor: Actor)
     return (await Event.findById(event._id, { seat_holders: 0 }))!;
 }
 
-export async function removeEventCaptain(ref: string, userId: string, actor: Actor): Promise<IEvent> {
+export async function removeEventCaptain(ref: string, userId: string, actor: Actor): Promise<EventWithoutSeatHolders> {
     const event = await findByRef(ref, actor);
     assertEventAdmin(event, actor);
     assertAuctionLeague(event);

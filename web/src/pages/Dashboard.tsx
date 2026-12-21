@@ -11,6 +11,7 @@ import { DeltaBadge } from '../components/dashboard/DeltaBadge'
 import { ShareBarList, type ShareBarItem } from '../components/dashboard/ShareBarList'
 import { ActivityAreaChart, type MonthData } from '../components/dashboard/ActivityAreaChart'
 import { isNotFoundError } from '../lib/errors'
+import { useCan } from '../services/permissions'
 import { ArrowRight, Trophy, Users, Zap, Radio, ShieldCheck, ShieldAlert, RefreshCw } from 'lucide-react'
 
 const BAR_COLOR = '#f97316'
@@ -133,6 +134,7 @@ const CardError: React.FC<{ error: string; prefix?: string }> = ({ error, prefix
 
 export const Dashboard: React.FC<DashboardViewProps> = () => {
   const navigate = useNavigate()
+  const canViewUsers = useCan('users.view')
   const [data, setData] = useState<DashboardData | null>(null)
   const [refreshing, setRefreshing] = useState(true)
 
@@ -143,18 +145,18 @@ export const Dashboard: React.FC<DashboardViewProps> = () => {
 
   const load = useCallback(() => {
     setRefreshing(true)
-    dashboardService.loadDashboard().then(applyResult)
-  }, [applyResult])
+    dashboardService.loadDashboard({ canViewUsers }).then(applyResult)
+  }, [applyResult, canViewUsers])
 
   useEffect(() => {
     let cancelled = false
-    dashboardService.loadDashboard().then((result) => {
+    dashboardService.loadDashboard({ canViewUsers }).then((result) => {
       if (!cancelled) applyResult(result)
     })
     return () => {
       cancelled = true
     }
-  }, [applyResult])
+  }, [applyResult, canViewUsers])
 
   const loading = data === null
 

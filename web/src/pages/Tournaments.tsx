@@ -64,9 +64,16 @@ export const Tournaments: React.FC = () => {
   // Load bracket whenever selected event changes
   useEffect(() => {
     let ignore = false
-    setIsLoading(true)
     setError(null)
 
+    // No event selected yet (events still loading or none available): never hit /brackets/.
+    if (!selectedEventId) {
+      setBracket(null)
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
     bracketService
       .getBracket(selectedEventId)
       .then((b) => {
@@ -136,6 +143,7 @@ export const Tournaments: React.FC = () => {
   }
 
   const handleRetry = () => {
+    if (!selectedEventId) return
     setIsLoading(true)
     setError(null)
     bracketService

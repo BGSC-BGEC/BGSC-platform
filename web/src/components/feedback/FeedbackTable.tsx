@@ -165,14 +165,14 @@ export const FeedbackTable: React.FC<FeedbackTableProps> = ({
                 </td>
               </tr>
             ) : (
-              tickets.map((ticket) => {
+              tickets.map((ticket, idx) => {
                 const isSelected =
                   ticket.id === selectedTicketId ||
                   ticket.ticket_no === selectedTicketId
 
                 return (
                   <tr
-                    key={ticket.id}
+                    key={ticket.id || ticket.ticket_no || idx}
                     onClick={() => onSelectTicket(ticket)}
                     className={`transition-colors cursor-pointer ${
                       isSelected

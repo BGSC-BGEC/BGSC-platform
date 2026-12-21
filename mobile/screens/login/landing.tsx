@@ -312,7 +312,7 @@ export default function LandingScreen() {
         <View style={styles.actions}>
           <Button label="Get started" fullWidth onPress={() => navigation.navigate('Register')} />
           <Button label="I have an account" variant="outline" fullWidth onPress={() => navigation.navigate('Login')} />
-          <Button label="⚡ Dev: Skip to Main App" variant="ghost" fullWidth onPress={devLogin} />
+          {__DEV__ && <Button label="⚡ Dev: Skip to Main App" variant="ghost" fullWidth onPress={devLogin} />}
         </View>
       </ScrollView>
     </View>

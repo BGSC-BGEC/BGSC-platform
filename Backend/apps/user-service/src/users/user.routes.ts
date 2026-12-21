@@ -43,7 +43,7 @@ userRoutes.delete('/me', requireAuth, validate({ body: DeleteAccountSchema }), c
 userRoutes.post(
     '/me/avatar',
     requireAuth,
-    raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: IMAGE_MAX_BYTES }),
+    raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: IMAGE_MAX_BYTES, inflate: false }),
     c.uploadAvatar
 );
 

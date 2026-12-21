@@ -1207,6 +1207,11 @@ export class AuthService {
     userId: string,
     phoneNumber: string
   ): Promise<{ message: string; expires_in: number }> {
+    if (config.nodeEnv === 'production') {
+      // No SMS provider wired yet: fail loudly instead of storing a code nobody can receive.
+      throw new ServiceError(503, 'sms_not_configured');
+    }
+
     const exists = await User.exists({ _id: userId });
     if (!exists) {
       throw new ServiceError(401, 'unauthorized');
@@ -1236,14 +1241,10 @@ export class AuthService {
       }
     }
 
-    if (config.nodeEnv === 'development' || config.nodeEnv === 'test') {
-      console.log('----------------------------------------------------');
-      console.log(`📱 [DEV SMS/WhatsApp OTP] To: ${phoneNumber}`);
-      console.log(`Your BGSC verification OTP is: ${otp} (valid for 5 mins)`);
-      console.log('----------------------------------------------------');
-    } else {
-      console.log(`[PROD SMS STUB] OTP dispatched for user ${userId}`); // user id only: no phone numbers in prod logs
-    }
+    console.log('----------------------------------------------------');
+    console.log(`📱 [DEV SMS/WhatsApp OTP] To: ${phoneNumber}`);
+    console.log(`Your BGSC verification OTP is: ${otp} (valid for 5 mins)`);
+    console.log('----------------------------------------------------');
 
     return {
       message: 'otp_sent',

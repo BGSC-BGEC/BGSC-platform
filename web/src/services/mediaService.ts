@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient'
+import { apiClient, API_BASE_URL } from './apiClient'
 import type {
   CreateAlbumPayload,
   MediaAlbum,
@@ -16,10 +16,6 @@ import {
 } from '../data/mediaData'
 
 const isMock = import.meta.env.VITE_USE_MOCK === 'true'
-
-const API_BASE_URL: string = (
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3000'
-).replace(/\/+$/, '')
 
 // In-memory working copies for local testing
 const mockMediaItems: MediaItem[] = structuredClone(DEFAULT_MEDIA_ITEMS)
@@ -148,11 +144,17 @@ export async function getMedia(filters?: MediaFilters): Promise<MediaItem[]> {
 
   try {
     const queryString = buildQuery()
-    const res = await apiClient.get<unknown[] | Paged<unknown>>(
-      `/media${queryString}`
-    )
-    const items = Array.isArray(res) ? res : res?.items || []
-    return items.map(mapMediaItem)
+    const all: unknown[] = []
+    for (let page = 1; page <= 20; page++) {
+      const sep = queryString ? '&' : '?'
+      const res = await apiClient.get<unknown[] | Paged<unknown>>(
+        `/media${queryString}${sep}page=${page}&limit=50`
+      )
+      if (Array.isArray(res)) return res.map(mapMediaItem)
+      all.push(...(res?.items || []))
+      if (!res?.total_pages || page >= res.total_pages) break
+    }
+    return all.map(mapMediaItem)
   } catch (error) {
     console.warn('[mediaService] Fetch media failed:', error)
     return []

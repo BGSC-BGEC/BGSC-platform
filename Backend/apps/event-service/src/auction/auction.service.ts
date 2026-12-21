@@ -40,7 +40,9 @@ const ACTIVE_EVENT_STATUSES: IEvent['status'][] = ['upcoming', 'ongoing'];
 /** A lot that occupies the block: open for bids, or hammered and being charged. */
 const ACTIVE_LOT_STATUSES: LotStatus[] = ['on_block', 'settling'];
 
-export async function getEventAndAuction(ref: string, viewer?: Actor | null): Promise<IEvent> {
+type EventWithoutSeatHolders = Omit<IEvent, 'seat_holders'>;
+
+export async function getEventAndAuction(ref: string, viewer?: Actor | null): Promise<EventWithoutSeatHolders> {
     const event = await Event.findOne({ $or: [{ slug: ref.toLowerCase() }, { _id: ref }], deleted_at: null }, { seat_holders: 0 });
     if (!event) {
         throw new ServiceError(404, 'event_not_found');
@@ -56,7 +58,7 @@ export async function getEventAndAuction(ref: string, viewer?: Actor | null): Pr
 }
 
 /** Load an auction for an admin write: visible, an auction, and the actor administers this event. */
-async function adminEvent(ref: string, actor: Actor): Promise<IEvent> {
+async function adminEvent(ref: string, actor: Actor): Promise<EventWithoutSeatHolders> {
     const event = await getEventAndAuction(ref, actor);
     assertEventAdmin(event, actor);
     return event;
@@ -68,7 +70,7 @@ async function adminEvent(ref: string, actor: Actor): Promise<IEvent> {
 
 type LivePayload = Awaited<ReturnType<typeof buildLiveState>>['payload'];
 
-async function buildLiveState(event: IEvent, now: number) {
+async function buildLiveState(event: EventWithoutSeatHolders, now: number) {
     const activeLot = await AuctionLot.findOne({ event_id: event._id, status: { $in: ACTIVE_LOT_STATUSES } })
         .select({
             _id: 1,
@@ -426,7 +428,9 @@ export async function closeAuction(ref: string, actor: Actor) {
             await settleLot(active._id, { raiseNext: false, ignoreTimer: true });
             break;
         } catch (err) {
-            if (!(err instanceof ServiceError && err.code === 'lot_changed_retry') || attempt >= 2) throw err;
+            if (err instanceof ServiceError && err.code === 'lot_changed_retry' && attempt < 2) continue;
+            // Do not finish on top of an unresolved lot: the caller may retry the close.
+            throw new ServiceError(409, 'settlement_incomplete');
         }
     }
 
@@ -647,6 +651,9 @@ async function settleLot(lotId: string, opts: { raiseNext: boolean; ignoreTimer:
 
     const event = await Event.findById(lot.event_id, { auction: 1, status: 1 });
     if (!event?.auction) throw new ServiceError(404, 'event_not_found');
+    if (event.auction.status === 'finished') {
+        throw new ServiceError(409, 'auction_closed');
+    }
 
     if (lot.status === 'on_block') {
         // A cancelled event sells nothing; its lot on the block was closed unsold by the cancel.

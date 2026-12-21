@@ -1,13 +1,47 @@
+import nodemailer from 'nodemailer';
 import { config } from '@bgsc/shared';
+
+let transport: nodemailer.Transporter | null = null;
+
+/** Lazy so a missing/invalid SMTP config only matters when a production mail is actually sent. */
+function getTransport(): nodemailer.Transporter | null {
+    if (!config.smtp.host) return null;
+    if (!transport) {
+        transport = nodemailer.createTransport({
+            host: config.smtp.host,
+            port: config.smtp.port,
+            // 465 is implicit TLS; 587 upgrades with STARTTLS.
+            secure: config.smtp.port === 465,
+            auth: config.smtp.user ? { user: config.smtp.user, pass: config.smtp.pass } : undefined,
+            connectionTimeout: 10_000,
+            greetingTimeout: 10_000,
+            socketTimeout: 15_000,
+        });
+    }
+    return transport;
+}
+
+/** Mail failures never fail a ticket: log ticket number + error kind only (no addresses/recipients). */
+async function sendProd(ticketNo: string, toEmail: string, subject: string, text: string): Promise<void> {
+    const t = getTransport();
+    if (!t) {
+        console.warn(`[feedback-service] SMTP_HOST not set; mail for ticket ${ticketNo} not sent`);
+        return;
+    }
+    try {
+        await t.sendMail({ from: config.smtp.from, to: toEmail, subject, text });
+        console.log(`[feedback-service] ticket ${ticketNo} mail sent`);
+    } catch (err) {
+        const e = err as { name?: string; code?: string };
+        console.error(`[feedback-service] ticket ${ticketNo} mail failed (${e.name ?? 'Error'}${e.code ? `/${e.code}` : ''})`);
+    }
+}
 
 /**
  * Outgoing mail for feedback (Spec §5.12's auto-reply).
  *
- * The same dev-console / prod-stub shape as `auth-service/src/auth/mailer.service.ts`, and
- * deliberately a second copy rather than a shared module: there is no SMTP provider
- * configured anywhere in this repo, so both files are `console.log` in development and a stub in
- * production. Promoting a stub into `@bgsc/shared` would invent a contract for a thing that does
- * not exist yet; when a real provider lands, one module replaces two and this file is deleted.
+ * Development/test print to the console; production sends over SMTP (`config.smtp`), mirroring
+ * `auth-service/src/auth/mailer.service.ts` rather than sharing a module.
  */
 export class FeedbackMailer {
     /** Spec §5.12: the submitter is told their ticket id, whoever they are. */
@@ -24,8 +58,7 @@ export class FeedbackMailer {
             return;
         }
 
-        // No address: a log line pairing a ticket number with an inbox undoes an anonymous ticket.
-        console.log(`[PROD EMAIL STUB] Ticket receipt ${ticketNo} sent`);
+        await sendProd(ticketNo, toEmail, `[${ticketNo}] ${subject ?? 'We received your message'}`, body);
     }
 
     /** A reply from staff, which is the other half of a ticket system that is worth having. */
@@ -39,6 +72,6 @@ export class FeedbackMailer {
             return;
         }
 
-        console.log(`[PROD EMAIL STUB] Response for ${ticketNo} sent`);
+        await sendProd(ticketNo, toEmail, `Re: [${ticketNo}]`, response);
     }
 }

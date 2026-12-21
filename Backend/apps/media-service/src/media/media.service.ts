@@ -27,6 +27,7 @@ import {
 } from './media.schemas';
 import {
     IMAGE_MAX_BYTES,
+    assertStorageQuota,
     deleteMediaObject,
     keyOf,
     locateMediaObject,
@@ -238,6 +239,7 @@ export class MediaService {
                 : `media/${query.category}`;
 
         // A pending file is written where nothing serves it; approval moves it into /uploads.
+        await assertStorageQuota(buffer.length);
         const stored = await putMediaObject(prefix, buffer, sniffed, status === 'pending');
 
         let media: IMedia;

@@ -7,6 +7,7 @@ import { UserDetailModal } from '../components/users/UserDetailModal'
 import { useCan } from '../services/permissions'
 import { Button } from '../components/ui/button'
 import { PageError } from '../components/ui/page-error'
+import { downloadCsv } from '../components/leaderboard/csv'
 
 export const Users: React.FC = () => {
   const [users, setUsers] = useState<User[]>([])
@@ -114,39 +115,22 @@ export const Users: React.FC = () => {
       'Join Date',
     ]
 
-    const escapeCSV = (value: unknown): string => {
-      const str = value === null || value === undefined ? '' : String(value)
-      return `"${str.replace(/"/g, '""')}"`
-    }
-
-    const rows = userList.map((user) => [
-      escapeCSV(user.id),
-      escapeCSV(user.name),
-      escapeCSV(user.username),
-      escapeCSV(user.email),
-      escapeCSV(user.phone),
-      escapeCSV(user.role),
-      escapeCSV(user.status),
-      escapeCSV(user.pointsBalance),
-      escapeCSV(user.joinDate),
-    ])
-
-    const csvContent = [
-      headers.map(escapeCSV).join(','),
-      ...rows.map((row) => row.join(',')),
-    ].join('\n')
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
     const dateStr = new Date().toISOString().split('T')[0]
-
-    link.href = url
-    link.setAttribute('download', `users-export-${dateStr}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    downloadCsv(
+      `users-export-${dateStr}.csv`,
+      headers,
+      userList.map((user) => [
+        user.id,
+        user.name,
+        user.username,
+        user.email,
+        user.phone,
+        user.role,
+        user.status,
+        user.pointsBalance,
+        user.joinDate,
+      ])
+    )
   }
 
   const isFiltered = searchTerm !== '' || roleFilter !== 'all' || statusFilter !== 'all'

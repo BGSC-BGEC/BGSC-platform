@@ -90,7 +90,7 @@ export class RegistrationRepository {
    * Accepts jpeg, png, webp or pdf up to 10MB.
    */
   async uploadFile(params: { formId: string; fieldKey: string; uri: string; name: string; mimeType: string }): Promise<UploadedFormFile> {
-    const blob = await (await fetch(params.uri)).blob();
+    const blob = await readFileBlob(params.uri);
     const res = await http.post<UploadedFormFile>('/registrations/upload-file', blob, {
       params: { form_id: params.formId, field_key: params.fieldKey, name: params.name },
       headers: { 'Content-Type': params.mimeType },
@@ -99,6 +99,22 @@ export class RegistrationRepository {
     });
     return res.data;
   }
+}
+
+/** Reads a picked file into a Blob. XHR works for file:// URIs on device where fetch returns an empty blob. */
+function readFileBlob(uri: string): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', uri, true);
+    xhr.responseType = 'blob';
+    xhr.onload = () => {
+      const blob = xhr.response as Blob | null;
+      if (!blob || !blob.size) { reject(new Error('That file is empty. Please pick it again.')); return; }
+      resolve(blob);
+    };
+    xhr.onerror = () => reject(new Error('Could not read that file. Please pick it again.'));
+    xhr.send();
+  });
 }
 
 export const registrationRepository = new RegistrationRepository();

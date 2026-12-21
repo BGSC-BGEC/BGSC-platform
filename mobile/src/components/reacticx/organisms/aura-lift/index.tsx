@@ -1,6 +1,7 @@
 // From reacticx (MIT): https://github.com/rit3zh/reacticx/tree/main/src/components/organisms/aura-lift
-import React, { memo, useCallback, useRef, useState } from "react";
+import React, { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
+  Platform,
   StyleSheet,
   View,
   type ViewStyle,
@@ -29,9 +30,21 @@ import type { IAuraLiftContext, IAuraLiftProvider } from "./types";
 import { AuraLiftContext, useAuraLiftContext } from "./context";
 import { AURA_LIFT_SHADER } from "./conf";
 
-// null if the shader fails to compile on a device: the effect is then skipped, not a crash.
-const SHADER_SOURCE = Skia.RuntimeEffect.Make(AURA_LIFT_SHADER);
-if (!SHADER_SOURCE) console.warn("[AuraLift] shader failed to compile; effect disabled");
+// Built lazily: calling Skia.RuntimeEffect.Make at module load crashes web (CanvasKit isn't ready),
+// and a bad shader on device should disable the effect, not crash the app.
+let cachedShader: ReturnType<typeof Skia.RuntimeEffect.Make> | undefined;
+function getShader(): ReturnType<typeof Skia.RuntimeEffect.Make> {
+  if (Platform.OS === "web") return null;
+  if (cachedShader !== undefined) return cachedShader;
+  try {
+    cachedShader = Skia.RuntimeEffect.Make(AURA_LIFT_SHADER);
+    if (!cachedShader) console.warn("[AuraLift] shader failed to compile; effect disabled");
+  } catch (err) {
+    console.warn("[AuraLift] shader unavailable; effect disabled", err);
+    cachedShader = null;
+  }
+  return cachedShader ?? null;
+}
 
 /**
  * Wraps content; `toggle()` (from useAuraLiftContext) snapshots it and plays a GPU
@@ -41,6 +54,7 @@ if (!SHADER_SOURCE) console.warn("[AuraLift] shader failed to compile; effect di
 export const AuraLiftGlobalContextProvider = memo(
   ({ children, duration = 2000, style }: IAuraLiftProvider) => {
     const viewRef = useRef<React.ComponentRef<typeof View>>(null);
+    const shader = useMemo(() => getShader(), []);
     const [snapshot, setSnapshot] = useState<SkImage | null>(null);
     const [isActive, setIsActive] = useState<boolean>(false);
     const [layout, setLayout] = useState<Pick<ScaledSize, "width" | "height">>({
@@ -65,7 +79,7 @@ export const AuraLiftGlobalContextProvider = memo(
     }, []);
 
     const toggleAuraLift = useCallback(async () => {
-      if (isActive || !SHADER_SOURCE) return;
+      if (isActive || !shader) return;
       if (!viewRef.current) return;
 
       try {
@@ -94,7 +108,7 @@ export const AuraLiftGlobalContextProvider = memo(
       } catch (err) {
         console.warn("[AuraLiftContextProvider] Failed to capture view:", err);
       }
-    }, [isActive, duration, progress, overlayOpacity, hideOverlay]);
+    }, [isActive, duration, progress, overlayOpacity, hideOverlay, shader]);
 
     const contextValue: IAuraLiftContext = {
       toggle: toggleAuraLift,
@@ -116,11 +130,11 @@ export const AuraLiftGlobalContextProvider = memo(
             {children}
           </View>
 
-          {isActive && snapshot && SHADER_SOURCE && layout.width > 0 && (
+          {isActive && snapshot && shader && layout.width > 0 && (
             <Animated.View style={[styles.overlay, overlayStyle]} pointerEvents="none">
               <Canvas style={{ width: layout.width, height: layout.height }}>
                 <Fill>
-                  <Shader source={SHADER_SOURCE} uniforms={uniforms}>
+                  <Shader source={shader} uniforms={uniforms}>
                     <ImageShader
                       image={snapshot}
                       fit="cover"

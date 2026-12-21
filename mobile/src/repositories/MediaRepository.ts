@@ -44,8 +44,7 @@ export class MediaRepository {
     caption?: string;
     album_id?: string;
   }): Promise<MediaItem> {
-    const file = await fetch(params.uri);
-    const blob = await file.blob();
+    const blob = await readFileBlob(params.uri);
     const res = await http.post<MediaItem>('/media/upload', blob, {
       params: cleanParams({
         category: params.category ?? 'community',
@@ -59,6 +58,22 @@ export class MediaRepository {
     });
     return res.data;
   }
+}
+
+/** Reads a picked file into a Blob. XHR works for file:// URIs on device where fetch returns an empty blob. */
+function readFileBlob(uri: string): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', uri, true);
+    xhr.responseType = 'blob';
+    xhr.onload = () => {
+      const blob = xhr.response as Blob | null;
+      if (!blob || !blob.size) { reject(new Error('That file is empty. Please pick it again.')); return; }
+      resolve(blob);
+    };
+    xhr.onerror = () => reject(new Error('Could not read that file. Please pick it again.'));
+    xhr.send();
+  });
 }
 
 export const mediaRepository = new MediaRepository();

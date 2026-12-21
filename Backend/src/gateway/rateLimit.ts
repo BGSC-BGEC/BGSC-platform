@@ -102,8 +102,8 @@ export const authAttemptIpCeiling = rateLimit({
 /**
  * Requests the general bucket never counts:
  *  - `POST /auth/refresh`: a renewal that lost to the bucket logged the user out (the client drops
- *    the session on a failed refresh), so a busy screen spent its own sign-in. It is no free-for-all:
- *    it needs a valid, current refresh token, and replaying a retired one ends the session.
+ *    the session on a failed refresh), so a busy screen spent its own sign-in. It gets its own
+ *    modest per-IP bucket (`refreshLimiter`) instead of a free ride.
  *  - `GET`/`HEAD` under `/uploads/`: one screen of avatars and event images is dozens of requests,
  *    and they shared the bucket with the API calls (and the refresh) that screen needed.
  */
@@ -113,16 +113,33 @@ export const generalLimiterSkips = (req: Request) => {
     return (req.method === 'GET' || req.method === 'HEAD') && p.startsWith('/uploads/');
 };
 
-/** 100 requests per minute per user, falling back to IP for anonymous callers. */
-export const generalLimiter = rateLimit({
+/**
+ * POST /auth/refresh: modest per-IP bucket instead of a free endpoint. Generous enough for a busy
+ * screen's retries, tight enough that the token endpoint cannot be hammered anonymously.
+ */
+export const refreshLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: 100,
+    limit: 30,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { error: 'too_many_requests' },
-    // Signed-in callers are limited per user; anonymous ones per IP. ipKeyGenerator normalises
-    // IPv6 to a /64 subnet — using req.ip raw lets one IPv6 client rotate addresses past the limit.
-    // `/health` is answered before this runs (src/index.ts), so a probe is never throttled.
-    keyGenerator: (req) => req.user?.id ?? ipKeyGenerator(req.ip ?? '', 64) ?? 'unknown',
-    skip: generalLimiterSkips,
+    skip: (req) => !(req.method === 'POST' && normalizePath(req.path) === '/auth/refresh'),
+    keyGenerator: ipKey,
 });
+
+/** 100 requests per minute per user, falling back to IP for anonymous callers. */
+export const generalLimiter = [
+    refreshLimiter,
+    rateLimit({
+        windowMs: 60 * 1000,
+        limit: 100,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: { error: 'too_many_requests' },
+        // Signed-in callers are limited per user; anonymous ones per IP. ipKeyGenerator normalises
+        // IPv6 to a /64 subnet — using req.ip raw lets one IPv6 client rotate addresses past the limit.
+        // `/health` is answered before this runs (src/index.ts), so a probe is never throttled.
+        keyGenerator: (req) => req.user?.id ?? ipKeyGenerator(req.ip ?? '', 64) ?? 'unknown',
+        skip: generalLimiterSkips,
+    }),
+];

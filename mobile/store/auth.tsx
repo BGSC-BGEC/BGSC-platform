@@ -23,7 +23,7 @@ interface AuthContextType {
   setOnboarding: (step: OnboardingStep | null) => void;
   /** Set when login hit a soft-deleted account that can still be restored. */
   restoreCandidate: RestoreCandidate | null;
-  login: (emailOrUsername: string, password?: string) => Promise<boolean>;
+  login: (emailOrUsername: string, password?: string, keepSignedIn?: boolean) => Promise<boolean>;
   /** Starts sign-up; on success the emailed code is checked by completeRegistration. */
   register: (dto: RegisterDto) => Promise<{ success: boolean; email?: string; expiresIn?: number }>;
   /** Verifies the sign-up code, creates the account and signs in. Throws (SignUpAgainError when expired). */
@@ -109,10 +109,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const login = (emailOrUsername: string, password?: string) =>
+  const login = (emailOrUsername: string, password?: string, keepSignedIn = true) =>
     run(async () => {
       try {
-        const res = await authRepository.login({ emailOrUsername, password });
+        const res = await authRepository.login({ emailOrUsername, password, keepSignedIn });
         setAuthToken(res.token);
         setUser(res.user);
         setIsLoggedIn(true);
@@ -229,6 +229,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   
   const devLogin = () => {
+    if (!__DEV__) return;
     setUser({
       id: 'dev-user-001',
       username: 'zenodev',

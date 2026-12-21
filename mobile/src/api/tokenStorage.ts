@@ -42,8 +42,13 @@ export const tokenStorage = {
     return cache;
   },
 
-  async set(accessToken: string, refreshToken: string): Promise<void> {
+  async set(accessToken: string, refreshToken: string, persist = true): Promise<void> {
     cache = { accessToken, refreshToken };
+    // Not kept: drop anything persisted by an earlier "keep signed in" session, then stay in memory only.
+    if (!persist) {
+      await Promise.all([write(ACCESS_KEY, null), write(REFRESH_KEY, null)]);
+      return;
+    }
     await Promise.all([write(ACCESS_KEY, accessToken), write(REFRESH_KEY, refreshToken)]);
   },
 

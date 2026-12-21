@@ -5,18 +5,96 @@ on:
     branches: [dev]
     paths:
       - 'Backend/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/bgsc-backend
+  PROJECT: bgsc-staging
+  ENV_FILE: /etc/bgsc/backend.staging.env
+  COMPOSE_DIR: /srv/bgsc/platform/Backend
+  GATEWAY_HOST_PORT: '3100'
 
 jobs:
-  deploy:
+  build-and-push:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Trigger Render Deploy Hook
-        run: |
-          curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./Backend
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:staging
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    steps:
+      - name: Pull, deploy, healthcheck with rollback
+        uses: appleboy/ssh-action@v1
+        env:
+          IMAGE: ${{ env.IMAGE }}
+          TAG: ${{ github.sha }}
+          PROJECT: ${{ env.PROJECT }}
+          ENV_FILE: ${{ env.ENV_FILE }}
+          COMPOSE_DIR: ${{ env.COMPOSE_DIR }}
+          GATEWAY_HOST_PORT: ${{ env.GATEWAY_HOST_PORT }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: IMAGE,TAG,PROJECT,ENV_FILE,COMPOSE_DIR,GATEWAY_HOST_PORT
+          script: |
+            set -euo pipefail
+            cd "$COMPOSE_DIR"
+
+            PREV=$(grep -E '^RELEASE_TAG=' "$ENV_FILE" | cut -d= -f2- || true)
+            PREV=${PREV:-latest}
+
+            set_release_tag() {
+              if grep -q '^RELEASE_TAG=' "$ENV_FILE"; then
+                sed -i "s|^RELEASE_TAG=.*|RELEASE_TAG=$1|" "$ENV_FILE"
+              else
+                echo "RELEASE_TAG=$1" >> "$ENV_FILE"
+              fi
+            }
+
+            docker login ghcr.io -u "${{ github.actor }}" -p "${{ secrets.GITHUB_TOKEN }}"
+            docker pull "$IMAGE:$TAG"
+
+            deploy() {
+              export RELEASE_TAG="$1" BACKEND_IMAGE="$IMAGE" GATEWAY_HOST_PORT="$GATEWAY_HOST_PORT"
+              docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" \
+                -f docker-compose.yml -f compose.production.yml up -d --no-build
+            }
+
+            set_release_tag "$TAG"
+            deploy "$TAG"
+
+            for i in $(seq 1 12); do
+              if curl -fsS "http://127.0.0.1:${GATEWAY_HOST_PORT}/health" >/dev/null; then
+                echo "staging healthy on $TAG"
+                exit 0
+              fi
+              sleep 5
+            done
+
+            echo "healthcheck failed for $TAG — rolling back to $PREV"
+            set_release_tag "$PREV"
+            deploy "$PREV"
+            exit 1

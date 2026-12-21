@@ -521,6 +521,27 @@ export async function submitRegistration(input: SubmitRegistrationInput): Promis
  * Read
  * ------------------------------------------------------------------ */
 
+async function adminKeysOf(sub: IFormSubmission, cache?: Map<string, Set<string>>): Promise<Set<string>> {
+    const cacheKey = `${sub.form_id}|${sub.form_version}`;
+    const cached = cache?.get(cacheKey);
+    if (cached) return cached;
+    const form = await FormDefinition.findById(sub.form_id);
+    const keys = form ? new Set((await fieldsAt(form, sub.form_version)).filter((f) => f.admin_only).map((f) => f.key)) : new Set<string>();
+    cache?.set(cacheKey, keys);
+    return keys;
+}
+
+/** Non-admin reads never carry admin_only answers; the owner/admin distinction is the caller's. */
+async function redactAdminAnswers(sub: IFormSubmission, admin: boolean, cache?: Map<string, Set<string>>): Promise<IFormSubmission> {
+    if (admin) return sub;
+    const keys = await adminKeysOf(sub, cache);
+    if (keys.size === 0) return sub;
+    const obj = typeof (sub as any).toObject === 'function' ? (sub as any).toObject() : sub;
+    const answers = { ...(obj.answers ?? {}) } as Record<string, unknown>;
+    for (const key of keys) delete answers[key];
+    return { ...obj, answers } as IFormSubmission;
+}
+
 export async function getRegistration(registrationId: string): Promise<IFormSubmission> {
     const registration = await FormSubmission.findById(registrationId);
     if (!registration) {
@@ -535,18 +556,20 @@ export async function getRegistration(registrationId: string): Promise<IFormSubm
  */
 export async function getOwnRegistration(registrationId: string, actor: Actor): Promise<IFormSubmission> {
     const registration = await getRegistration(registrationId);
-    if (registration.user.user_id !== actor.id && !(await isOwnerAdmin(registration.owner, actor))) {
+    const admin = await isOwnerAdmin(registration.owner, actor);
+    if (registration.user.user_id !== actor.id && !admin) {
         throw new ServiceError(404, 'registration_not_found');
     }
-    return registration;
+    return redactAdminAnswers(registration, admin);
 }
 
 export async function getMyRegistration(ownerId: string, userId: string): Promise<IFormSubmission | null> {
-    return FormSubmission.findOne({
+    const registration = await FormSubmission.findOne({
         'owner.id': ownerId,
         'user.user_id': userId,
         status: { $in: ACTIVE_SUBMISSION_STATUS },
     });
+    return registration ? redactAdminAnswers(registration, false) : null;
 }
 
 /**
@@ -575,7 +598,9 @@ export async function listRegistrations(
     query['user.user_id'] = admin ? filter.user_id : actor.id;
     if (query['user.user_id'] === undefined) delete query['user.user_id'];
 
-    return FormSubmission.find(query).sort({ submitted_at: -1, _id: 1 }).skip(filter.offset).limit(filter.limit);
+    const rows = await FormSubmission.find(query).sort({ submitted_at: -1, _id: 1 }).skip(filter.offset).limit(filter.limit);
+    const cache = new Map<string, Set<string>>();
+    return Promise.all(rows.map((row) => redactAdminAnswers(row, admin, cache)));
 }
 
 /**
@@ -677,7 +702,7 @@ export async function updateRegistration(
         { returnDocument: 'after' }
     );
     if (!updated) throw new ServiceError(409, 'cannot_edit_inactive_registration');
-    return updated;
+    return redactAdminAnswers(updated, false);
 }
 
 /**
@@ -777,7 +802,7 @@ export async function cancelRegistration(registrationId: string, actor: Actor, r
     if (from === 'confirmed') await detachRegistration(done._id, done.user.user_id, actor.id, 'registration_cancelled');
 
     publishLeft(done, from, released, reason ?? 'user_cancel');
-    return done;
+    return redactAdminAnswers(done, admin);
 }
 
 /** An admin of the owner, acting on someone ELSE's registration: nobody approves or overrides their own. */

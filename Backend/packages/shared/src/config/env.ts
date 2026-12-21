@@ -60,9 +60,22 @@ function parseGroupMap(raw: string | undefined): Record<string, string> {
   return map;
 }
 
+const normalizedNodeEnv = (process.env.NODE_ENV || 'development').trim().toLowerCase();
+
 export const config = {
-  nodeEnv: process.env.NODE_ENV || 'development',
-  mongoUri: process.env.MONGO_URI || 'mongodb://bgsc_admin:bgsc_password@localhost:27017/bgsc_dev?authSource=admin',
+  nodeEnv: normalizedNodeEnv,
+  // In production a missing/blank URI or any dev/local default refuses to boot, same as
+  // CORS_ORIGIN below. Dev/test keep the working local default.
+  mongoUri: (() => {
+    const raw = process.env.MONGO_URI?.trim();
+    if (normalizedNodeEnv === 'production') {
+      if (!raw) throw new Error('MONGO_URI must be set in production');
+      if (/bgsc_password|\*\*\*|localhost|127\.0\.0\.1|::1/i.test(raw)) {
+        throw new Error('MONGO_URI still uses a development/local default in production');
+      }
+    }
+    return raw || 'mongodb://bgsc_admin:bgsc_password@localhost:27017/bgsc_dev?authSource=admin';
+  })(),
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || 'dev_access_secret_change_me',
     refreshSecret: process.env.JWT_REFRESH_SECRET || 'dev_refresh_secret_change_me',
