@@ -52,6 +52,7 @@ function formatDate(s: string | null): string {
 }
 
 export const PointsRules: React.FC = () => {
+  const canView = useCan('points.rules.view')
   const canEdit = useCan('points.rules.edit')
 
   const [rules, setRules] = useState<PointRule[]>([])
@@ -65,6 +66,10 @@ export const PointsRules: React.FC = () => {
   const [sourceFilter, setSourceFilter] = useState('all')
 
   useEffect(() => {
+    if (!canView) {
+      setIsLoading(false)
+      return
+    }
     let ignore = false
     pointsService
       .getPointRules()
@@ -84,7 +89,7 @@ export const PointsRules: React.FC = () => {
     return () => {
       ignore = true
     }
-  }, [reloadKey])
+  }, [canView, reloadKey])
 
   const sources = useMemo(() => [...new Set(rules.map((r) => r.source))].sort(), [rules])
   const visibleRules = useMemo(
@@ -135,6 +140,17 @@ export const PointsRules: React.FC = () => {
     } finally {
       setSavingId(null)
     }
+  }
+
+  if (!canView) {
+    return (
+      <div className="max-w-3xl mx-auto p-8 text-center border border-border rounded-2xl bg-card space-y-2">
+        <h2 className="text-base font-bold text-foreground">Core Access Required</h2>
+        <p className="text-sm text-muted-foreground">
+          Points rules management is restricted to Core members, Coordinators, and Founders.
+        </p>
+      </div>
+    )
   }
 
   return (

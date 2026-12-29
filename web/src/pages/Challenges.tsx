@@ -24,6 +24,7 @@ import { ChallengeEditModal } from '../components/challenges/ChallengeEditModal'
 import { PageError } from '../components/ui/page-error'
 
 export const Challenges: React.FC = () => {
+  const canManage = useCan('challenges.manage')
   const canDelete = useCan('challenges.delete')
 
   const [challenges, setChallenges] = useState<ChallengeItem[]>([])
@@ -168,14 +169,16 @@ export const Challenges: React.FC = () => {
             Create physical and digital club challenges, review proof submissions, and award points.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsCreateOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 rounded-lg transition-colors cursor-pointer self-start sm:self-auto shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Create Challenge
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setIsCreateOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 rounded-lg transition-colors cursor-pointer self-start sm:self-auto shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            Create Challenge
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -225,7 +228,7 @@ export const Challenges: React.FC = () => {
                   <th className="py-3 px-4">Difficulty</th>
                   <th className="py-3 px-4">Reward</th>
                   <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  {canManage && <th className="py-3 px-4 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -253,65 +256,67 @@ export const Challenges: React.FC = () => {
                         {c.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-                      {c.status === 'draft' && (
-                        <button
-                          type="button"
-                          onClick={() => handleTransition(c.id, 'activate')}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 rounded-lg cursor-pointer transition-colors shadow-xs"
-                        >
-                          <CheckCircle className="w-3 h-3" />
-                          Activate
-                        </button>
-                      )}
-                      {c.status === 'active' && (
-                        <>
+                    {canManage && (
+                      <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                        {c.status === 'draft' && (
                           <button
                             type="button"
-                            onClick={() => handleOpenReviewQueue(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground rounded-lg cursor-pointer transition-colors"
+                            onClick={() => handleTransition(c.id, 'activate')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 rounded-lg cursor-pointer transition-colors shadow-xs"
                           >
-                            <ClipboardCheck className="w-3 h-3 text-primary" />
-                            Review
+                            <CheckCircle className="w-3 h-3" />
+                            Activate
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleTransition(c.id, 'complete')}
-                            className="px-2.5 py-1 text-xs font-semibold border border-border hover:border-primary/50 text-foreground rounded-lg cursor-pointer transition-colors"
-                          >
-                            Complete
-                          </button>
-                        </>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setEditingChallenge(c)}
-                        title="Edit"
-                        className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      {c.status !== 'archived' && (
+                        )}
+                        {c.status === 'active' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenReviewQueue(c)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground rounded-lg cursor-pointer transition-colors"
+                            >
+                              <ClipboardCheck className="w-3 h-3 text-primary" />
+                              Review
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleTransition(c.id, 'complete')}
+                              className="px-2.5 py-1 text-xs font-semibold border border-border hover:border-primary/50 text-foreground rounded-lg cursor-pointer transition-colors"
+                            >
+                              Complete
+                            </button>
+                          </>
+                        )}
                         <button
                           type="button"
-                          onClick={() => handleTransition(c.id, 'archive')}
-                          title="Archive"
+                          onClick={() => setEditingChallenge(c)}
+                          title="Edit"
                           className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors"
                         >
-                          <Archive className="w-3.5 h-3.5" />
+                          <Pencil className="w-3.5 h-3.5" />
                         </button>
-                      )}
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(c.id)}
-                        title="Delete"
-                        className="p-1.5 text-destructive hover:bg-destructive/10 border border-border hover:border-destructive/30 rounded-lg cursor-pointer transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </td>
+                        {c.status !== 'archived' && (
+                          <button
+                            type="button"
+                            onClick={() => handleTransition(c.id, 'archive')}
+                            title="Archive"
+                            className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors"
+                          >
+                            <Archive className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(c.id)}
+                          title="Delete"
+                          className="p-1.5 text-destructive hover:bg-destructive/10 border border-border hover:border-destructive/30 rounded-lg cursor-pointer transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

@@ -33,7 +33,13 @@ import {
     QueryEventLeaderboardInput,
     SubmitScoresInput,
 } from './leaderboard.schemas';
-import { cacheGlobalLeaderboard, checkInvestmentRateLimit, getCachedGlobalLeaderboard, globalCacheGeneration } from './redis';
+import {
+    cacheGlobalLeaderboard,
+    checkInvestmentRateLimit,
+    getCachedGlobalLeaderboard,
+    getCachedGlobalRank,
+    globalCacheGeneration,
+} from './redis';
 
 export interface Actor {
     id: string;
@@ -458,47 +464,11 @@ async function displayUsers(ids: string[]) {
     );
 }
 
-/**
- * Global leaderboard: points earned, net of reversals. A participation credit taken back when its
- * event was cancelled is a negative `adjust` that is not an admin's manual one; counting only
- * `earn` kept a cancelled event's points on the board forever.
- */
-export async function getGlobalLeaderboard(query: QueryGlobalLeaderboardInput) {
-    const { period, domain, source, limit, page } = query;
-    const skip = (page - 1) * limit;
-    // Taken before the aggregate: an eviction while it runs means its result may already be stale.
-    const generation = globalCacheGeneration();
-
-    // Redis ZSET cache first; Mongo is truth.
-    const cached = await getCachedGlobalLeaderboard(period, domain, source ?? 'all', skip, limit);
-    if (cached) {
-        const userIds = cached.rows.map((p) => p.user_id);
-        const userMap = await displayUsers(userIds);
-
-        const standings = cached.rows.map((item, index) => {
-            const u = userMap.get(item.user_id);
-            return {
-                rank: skip + index + 1,
-                user_id: item.user_id,
-                display_name: u?.profile?.full_name || u?.username || 'Unknown',
-                username: u?.username,
-                avatar_url: u?.profile?.avatar_url || null,
-                points: item.total_points,
-            };
-        });
-
-        return {
-            period,
-            domain,
-            source: source ?? 'all',
-            page,
-            limit,
-            total: cached.total,
-            total_pages: Math.ceil(cached.total / limit) || 1,
-            standings,
-        };
-    }
-
+async function computeGlobalAggregate(
+    period: QueryGlobalLeaderboardInput['period'],
+    domain: QueryGlobalLeaderboardInput['domain'],
+    source: string
+): Promise<{ _id: string; total_points: number }[]> {
     let boundaryDate: Date | null = null;
     const now = Date.now();
     if (period === 'semester') {
@@ -543,10 +513,55 @@ export async function getGlobalLeaderboard(query: QueryGlobalLeaderboardInput) {
         { $sort: { total_points: -1, _id: -1 } as Record<string, 1 | -1> },
     ];
 
-    const aggregateResult = (await PointTransaction.aggregate(pipeline)) as {
+    return (await PointTransaction.aggregate(pipeline)) as {
         _id: string;
         total_points: number;
     }[];
+}
+
+/**
+ * Global leaderboard: points earned, net of reversals. A participation credit taken back when its
+ * event was cancelled is a negative `adjust` that is not an admin's manual one; counting only
+ * `earn` kept a cancelled event's points on the board forever.
+ */
+export async function getGlobalLeaderboard(query: QueryGlobalLeaderboardInput) {
+    const { period, domain, source, limit, page } = query;
+    const effectiveSource = source ?? 'all';
+    const skip = (page - 1) * limit;
+    // Taken before the aggregate: an eviction while it runs means its result may already be stale.
+    const generation = globalCacheGeneration();
+
+    // Redis ZSET cache first; Mongo is truth.
+    const cached = await getCachedGlobalLeaderboard(period, domain, effectiveSource, skip, limit);
+    if (cached) {
+        const userIds = cached.rows.map((p) => p.user_id);
+        const userMap = await displayUsers(userIds);
+
+        const standings = cached.rows.map((item, index) => {
+            const u = userMap.get(item.user_id);
+            return {
+                rank: skip + index + 1,
+                user_id: item.user_id,
+                display_name: u?.profile?.full_name || u?.username || 'Unknown',
+                username: u?.username,
+                avatar_url: u?.profile?.avatar_url || null,
+                points: item.total_points,
+            };
+        });
+
+        return {
+            period,
+            domain,
+            source: effectiveSource,
+            page,
+            limit,
+            total: cached.total,
+            total_pages: Math.ceil(cached.total / limit) || 1,
+            standings,
+        };
+    }
+
+    const aggregateResult = await computeGlobalAggregate(period, domain, effectiveSource);
 
     const total = aggregateResult.length;
     const paged = aggregateResult.slice(skip, skip + limit);
@@ -570,7 +585,7 @@ export async function getGlobalLeaderboard(query: QueryGlobalLeaderboardInput) {
     void cacheGlobalLeaderboard(
         period,
         domain,
-        source ?? 'all',
+        effectiveSource,
         aggregateResult.map((r) => ({ user_id: r._id, total_points: r.total_points })),
         generation
     );
@@ -578,12 +593,57 @@ export async function getGlobalLeaderboard(query: QueryGlobalLeaderboardInput) {
     return {
         period,
         domain,
-        source: source ?? 'all',
+        source: effectiveSource,
         page,
         limit,
         total,
         total_pages: Math.ceil(total / limit) || 1,
         standings,
+    };
+}
+
+/**
+ * Authenticated caller's exact global rank without paging through the whole board (eliminates the
+ * 500-user scan cliff on mobile). Uses the Redis ZSET ZREVRANK when cached; falls back to the same
+ * aggregation and warms the cache.
+ */
+export async function getMyGlobalRank(userId: string, query: QueryGlobalLeaderboardInput) {
+    const { period, domain, source } = query;
+    const effectiveSource = source ?? 'all';
+    const generation = globalCacheGeneration();
+
+    const cached = await getCachedGlobalRank(period, domain, effectiveSource, userId);
+    if (cached) {
+        return {
+            period,
+            domain,
+            source: effectiveSource,
+            user_id: userId,
+            rank: cached.rank,
+            points: cached.points,
+            total: cached.total,
+        };
+    }
+
+    const aggregateResult = await computeGlobalAggregate(period, domain, effectiveSource);
+    const idx = aggregateResult.findIndex((r) => r._id === userId);
+
+    void cacheGlobalLeaderboard(
+        period,
+        domain,
+        effectiveSource,
+        aggregateResult.map((r) => ({ user_id: r._id, total_points: r.total_points })),
+        generation
+    );
+
+    return {
+        period,
+        domain,
+        source: effectiveSource,
+        user_id: userId,
+        rank: idx >= 0 ? idx + 1 : null,
+        points: idx >= 0 ? aggregateResult[idx].total_points : 0,
+        total: aggregateResult.length,
     };
 }
 

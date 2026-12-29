@@ -78,6 +78,24 @@ export default function EventLeaderboard() {
   }, [event.data?._id], { enabled: !!event.data?._id });
   const reload = useCallback(async () => { await Promise.all([event.reload(), table.reload(), ...(event.data ? [draw.reload()] : [])]); }, [event.reload, table.reload, draw.reload, event.data?._id]);
   useEffect(() => navigation.addListener('focus', () => { void reload(); }), [navigation, reload]);
+  const bracketStatus = draw.data?.bracket?.bracket.status;
+  useEffect(() => {
+    if (!event.data?._id || bracketStatus !== 'active') return;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer) return;
+      timer = setInterval(() => { void draw.reload(); }, 10_000);
+    };
+    const stop = () => {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+    };
+    if (navigation.isFocused()) start();
+    const unsubFocus = navigation.addListener('focus', start);
+    const unsubBlur = navigation.addListener('blur', stop);
+    return () => { stop(); unsubFocus(); unsubBlur(); };
+  }, [navigation, event.data?._id, bracketStatus, draw.reload]);
   const mine = table.data?.mine;
   const board = table.data?.board;
   const bracket = draw.data?.bracket;

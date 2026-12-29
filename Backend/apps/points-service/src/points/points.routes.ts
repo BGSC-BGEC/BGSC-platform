@@ -1,4 +1,4 @@
-import { UserRole, requireAuth, requireRole, validate } from '@bgsc/shared';
+import { UserRole, requireAuth, validate } from '@bgsc/shared';
 import { Router } from 'express';
 import { requireActiveUser } from './actor';
 import * as c from './points.controller';
@@ -35,7 +35,7 @@ pointsRoutes.get('/me/transactions', validate({ query: HistoryQuery }), c.myTran
 pointsRoutes.get('/me/breakdown', c.myBreakdown);
 pointsRoutes.get('/opportunities', c.opportunities);
 
-pointsRoutes.get('/rules', requireRole(UserRole.CORE), c.listRules);
+pointsRoutes.get('/rules', requireActiveUser(UserRole.CORE), c.listRules);
 pointsRoutes.patch(
     '/rules/:id',
     requireActiveUser(UserRole.COORDINATOR),
@@ -55,10 +55,10 @@ pointsRoutes.post('/award', requireActiveUser(UserRole.CORE), validate({ body: A
 
 /* ---- admin reads ---- */
 
-pointsRoutes.get('/users/:id', requireRole(UserRole.CORE), validate({ params: UserIdParams }), c.userSummary);
+pointsRoutes.get('/users/:id', requireActiveUser(UserRole.CORE), validate({ params: UserIdParams }), c.userSummary);
 pointsRoutes.get(
     '/users/:id/transactions',
-    requireRole(UserRole.CORE),
+    requireActiveUser(UserRole.CORE),
     validate({ params: UserIdParams, query: HistoryQuery }),
     c.userTransactions
 );
@@ -70,13 +70,13 @@ pointsRoutes.post(
 );
 pointsRoutes.get(
     '/events/:eventId',
-    requireRole(UserRole.CORE),
+    requireActiveUser(UserRole.CORE),
     validate({ params: EventIdParams, query: EventLedgerQuery }),
     c.eventLedger
 );
 pointsRoutes.get(
     '/transactions/:id/audit',
-    requireRole(UserRole.FOUNDER),
+    requireActiveUser(UserRole.FOUNDER),
     validate({ params: TransactionIdParams }),
     c.transactionAudit
 );

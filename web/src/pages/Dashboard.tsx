@@ -227,7 +227,8 @@ export const Dashboard: React.FC<DashboardViewProps> = () => {
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {/* ── 1. Member growth chart ─────────────────────────────────────── */}
+      {/* ── 1. Member growth chart (coordinator+) ──────────────────────── */}
+      {canViewUsers && (
       <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs p-6 md:col-span-2 lg:col-span-3 dark:bg-transparent flex flex-col justify-between">
         <div className="flex flex-row items-start justify-between mb-4">
           <div className="flex flex-col gap-1">
@@ -256,8 +257,10 @@ export const Dashboard: React.FC<DashboardViewProps> = () => {
           )}
         </div>
       </div>
+      )}
 
-      {/* ── 2. Member activity ─────────────────────────────────────────── */}
+      {/* ── 2. Member activity (coordinator+) ──────────────────────────── */}
+      {canViewUsers && (
       <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs p-0 gap-0 pb-0 md:col-span-2 lg:col-span-1 dark:bg-transparent flex flex-col">
         <div className="flex flex-row items-start justify-between gap-3 border-b border-border p-6 pb-4">
           <div className="flex min-w-0 flex-col gap-1">
@@ -287,6 +290,7 @@ export const Dashboard: React.FC<DashboardViewProps> = () => {
           )}
         </div>
       </div>
+      )}
 
       {/* ── 3. Live & upcoming events ──────────────────────────────────── */}
       <div className="relative rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden md:col-span-2 dark:bg-transparent">
@@ -476,7 +480,8 @@ export const Dashboard: React.FC<DashboardViewProps> = () => {
         </div>
       </div>
 
-      {/* ── 6. Members by role ─────────────────────────────────────────── */}
+      {/* ── 6. Members by role (coordinator+) ──────────────────────────── */}
+      {canViewUsers && (
       <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs p-0 overflow-hidden dark:bg-transparent flex flex-col">
         <div className="border-b border-border p-5 pb-3">
           <div className="flex items-center justify-between">
@@ -502,6 +507,7 @@ export const Dashboard: React.FC<DashboardViewProps> = () => {
           )}
         </div>
       </div>
+      )}
 
       {/* ── 7. Events by format ────────────────────────────────────────── */}
       <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs p-0 overflow-hidden dark:bg-transparent flex flex-col">
@@ -646,7 +652,7 @@ export const Dashboard: React.FC<DashboardViewProps> = () => {
               <p className="text-xs text-muted-foreground">Dashboard API calls that succeeded</p>
               <p className="font-mono font-bold text-2xl tabular-nums text-foreground mt-0.5">
                 {data
-                  ? `${[data.users, data.events, data.leaderboard, data.auctionSales].filter((r) => r.ok).length} / 4`
+                  ? `${(canViewUsers ? [data.users, data.events, data.leaderboard, data.auctionSales] : [data.events, data.leaderboard, data.auctionSales]).filter((r) => r.ok).length} / ${canViewUsers ? 4 : 3}`
                   : placeholder}
               </p>
               {data?.health.env && (

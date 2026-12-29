@@ -1,7 +1,14 @@
-import { requireAuth, validate } from '@bgsc/shared';
+import { UserRole, requireActiveUser, requireAuth, validate } from '@bgsc/shared';
 import { Router } from 'express';
 import * as c from './notification.controller';
-import { IdParams, ListNotificationsQuery, UpdatePreferencesSchema } from './notification.schemas';
+import {
+    IdParams,
+    ListNotificationsQuery,
+    RegisterPushTokenSchema,
+    UnregisterPushTokenSchema,
+    UpdatePreferencesSchema,
+    UpdateWhatsAppConfigSchema,
+} from './notification.schemas';
 
 /**
  * Mounted at `/notifications` — the prefix the gateway forwards unchanged (routing.ts).
@@ -26,6 +33,17 @@ notificationRoutes.get('/unread-count', c.getUnreadCount);
 notificationRoutes.get('/preferences', c.getPreferences);
 notificationRoutes.patch('/preferences', validate({ body: UpdatePreferencesSchema }), c.updatePreferences);
 notificationRoutes.post('/read-all', c.markAllRead);
+notificationRoutes.post('/push-token', validate({ body: RegisterPushTokenSchema }), c.registerPushToken);
+notificationRoutes.delete('/push-token', validate({ body: UnregisterPushTokenSchema }), c.unregisterPushToken);
+
+// ---- coordinator+ WhatsApp broadcast config --------------------------------
+notificationRoutes.get('/whatsapp/config', requireActiveUser(UserRole.COORDINATOR), c.getWhatsAppConfig);
+notificationRoutes.patch(
+    '/whatsapp/config',
+    requireActiveUser(UserRole.COORDINATOR),
+    validate({ body: UpdateWhatsAppConfigSchema }),
+    c.updateWhatsAppConfig
+);
 
 // ---- inbox -----------------------------------------------------------------
 notificationRoutes.get('/', validate({ query: ListNotificationsQuery }), c.listNotifications);

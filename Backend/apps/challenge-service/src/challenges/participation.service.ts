@@ -591,10 +591,18 @@ export function publishLegend(p: IChallengeParticipation): void {
     });
 }
 
-export async function withdraw(id: string, reason: string | null, actor: Actor): Promise<IChallengeParticipation> {
+export async function withdraw(
+    id: string,
+    reason: string | null,
+    actor: Actor,
+    role: UserRole = UserRole.CORE
+): Promise<IChallengeParticipation> {
     const now = new Date();
     const existing = await ChallengeParticipation.findById(id);
     if (!existing) throw new ServiceError(404, 'participation_not_found');
+    const isStaff = rankOf(role) >= rankOf(UserRole.CORE);
+    const isParticipant = existing.member_user_ids.includes(actor.id);
+    if (!isStaff && !isParticipant) throw new ServiceError(404, 'participation_not_found');
     // Never from `approved`: the points are paid and the ledger row references this challenge.
     const updated = await ChallengeParticipation.findOneAndUpdate(
         { _id: id, status: { $in: ['accepted', 'submitted', 'under_review', 'rejected'] } },

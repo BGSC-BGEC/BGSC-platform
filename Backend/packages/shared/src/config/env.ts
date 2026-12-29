@@ -117,6 +117,16 @@ export const config = {
     from: process.env.MAIL_FROM || 'BGSC <no-reply@localhost>',
   },
   /**
+   * Phone SMS OTP via 2Factor.in (India domestic GST; shared OTP route skips DLT wait).
+   * Blank API key => logs OTP to console in dev and throws 503 sms_not_configured in production.
+   */
+  sms: {
+    twoFactorApiKey: (process.env.SMS_2FACTOR_API_KEY || '').trim(),
+    twoFactorTemplate: (process.env.SMS_2FACTOR_TEMPLATE || '').trim(),
+    apiBase: (process.env.SMS_2FACTOR_API_BASE || 'https://2factor.in/API/V1').replace(/\/+$/, ''),
+  },
+
+  /**
    * Strava account linking (Spec §9.1, §12.4). A CONNECTION, never a login method: `clientId` and
    * `clientSecret` blank means every /strava route answers 503 strava_not_configured, exactly like
    * the Google block above when OAuth is unconfigured.
@@ -172,6 +182,12 @@ export const config = {
      */
     groupMap: parseGroupMap(process.env.WHATSAPP_GROUP_MAP),
     /**
+     * Approved Meta Utility Template name for business-initiated broadcasts outside the 24-hour
+     * customer-service window (F-14). Blank falls back to free-form text (24h window only).
+     */
+    templateName: (process.env.WHATSAPP_TEMPLATE_NAME || '').trim(),
+    templateLang: (process.env.WHATSAPP_TEMPLATE_LANG || 'en').trim() || 'en',
+    /**
      * Spec §9.4: max 1 announcement per tag per hour.
      *
      * Sanitized rather than `parseInt`ed straight: a typo would otherwise produce NaN, and every
@@ -180,6 +196,18 @@ export const config = {
      * a typo is worse than one that falls back to the Spec's own default.
      */
     ratePerHour: positiveIntOr(process.env.WHATSAPP_RATE_LIMIT_PER_HOUR, 1),
+  },
+
+  /**
+   * Mobile lock-screen push notifications via Expo Push Service (FCM on Android, APNs on iOS).
+   * Enabled by default (₹0, no credentials required on the backend unless you turn on Expo's
+   * optional push-security access token in EAS). Set EXPO_PUSH_ENABLED=false to disable outbound
+   * push calls completely.
+   */
+  expoPush: {
+    enabled: (process.env.EXPO_PUSH_ENABLED || 'true').trim().toLowerCase() !== 'false',
+    apiUrl: (process.env.EXPO_PUSH_API_URL || 'https://exp.host/--/api/v2/push/send').trim(),
+    accessToken: (process.env.EXPO_ACCESS_TOKEN || '').trim(),
   },
 
   /** Port this process listens on. Each service overrides via its own PORT. */

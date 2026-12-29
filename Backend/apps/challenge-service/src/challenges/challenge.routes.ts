@@ -60,7 +60,8 @@ challengeRoutes.post(
 );
 challengeRoutes.post(
     '/participations/:id/withdraw',
-    requireActiveUser(UserRole.CORE),
+    // Participants can self-withdraw their own participation; Core+ can withdraw any participation.
+    requireActiveUser(UserRole.GUEST),
     validate({ params: IdParams, body: WithdrawBody }),
     c.withdraw
 );

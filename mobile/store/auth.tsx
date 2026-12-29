@@ -9,6 +9,10 @@ import {
 } from '../src/repositories/AuthRepository';
 import { ApiError, getErrorMessage, setSessionExpiredHandler } from '../src/api/client';
 import { tokenStorage } from '../src/api/tokenStorage';
+import {
+  registerDeviceForPushNotifications,
+  unregisterDevicePushNotifications,
+} from '../src/notifications/pushRegistration';
 
 interface AuthContextType {
   isLoggedIn: boolean;
@@ -222,7 +226,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  useEffect(() => {
+    if (!isLoggedIn || !user?.id || !authToken) return;
+    if (user.id === 'dev-user-001' || authToken === 'dev-mock-token') return;
+    void registerDeviceForPushNotifications();
+  }, [isLoggedIn, user?.id, authToken]);
+
   const logout = async () => {
+    await unregisterDevicePushNotifications();
     await authRepository.logout();
     dropSession();
   };

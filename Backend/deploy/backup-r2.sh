@@ -26,19 +26,18 @@ COMPOSE=(docker compose --project-name bgsc-prod --env-file "$ENV_FILE"
 
 cd "$COMPOSE_DIR"
 
-# mongodump writes the archive to stdout, progress to stderr. Root creds live in the container env
-# (MONGO_INITDB_ROOT_PASSWORD comes from the compose env file); app-user creds are not admin-capable.
+# Stream directly through openssl so backups never write both a full unencrypted archive and
+# an encrypted copy on disk at the same time (~1x instead of ~2x scratch space).
+# Root creds live in the container env (MONGO_INITDB_ROOT_PASSWORD comes from the compose env file).
 "${COMPOSE[@]}" exec -T mongodb sh -c \
   'mongodump --archive --gzip --username bgsc_admin --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' \
-  > "$WORK/mongo-$STAMP.archive.gz"
+  | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE \
+  > "$WORK/mongo-$STAMP.archive.gz.enc"
 
 # Shared uploads volume, read through the container that already mounts it.
-"${COMPOSE[@]}" exec -T media-service tar czf - -C /app/uploads . > "$WORK/uploads-$STAMP.tar.gz"
-
-for f in "$WORK"/*.gz; do
-  openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$f" -out "$f.enc"
-  rm -f "$f"
-done
+"${COMPOSE[@]}" exec -T media-service tar czf - -C /app/uploads . \
+  | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE \
+  > "$WORK/uploads-$STAMP.tar.gz.enc"
 
 (cd "$WORK" && sha256sum ./*.enc > SHA256SUMS)
 

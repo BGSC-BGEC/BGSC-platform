@@ -29,11 +29,6 @@ const SEEDING_OPTIONS: {
     title: 'Randomized Draw',
     description: 'Shuffles all confirmed participants randomly into bracket match positions.',
   },
-  {
-    id: 'manual',
-    title: 'Manual Seeding',
-    description: 'Seeds are arranged according to official rankings or seeded roster order.',
-  },
 ]
 
 export const GenerateBracketModal: React.FC<GenerateBracketModalProps> = ({

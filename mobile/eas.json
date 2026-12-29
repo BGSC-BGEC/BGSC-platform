@@ -11,7 +11,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.bgsc.example"
+        "EXPO_PUBLIC_API_URL": "https://api.bgec.in"
       }
     },
     "preview": {
@@ -20,7 +20,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api-staging.bgsc.example"
+        "EXPO_PUBLIC_API_URL": "https://api-staging.bgec.in"
       }
     },
     "production": {
@@ -28,7 +28,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.bgsc.example"
+        "EXPO_PUBLIC_API_URL": "https://api.bgec.in"
       }
     }
   },

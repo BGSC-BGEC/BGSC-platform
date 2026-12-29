@@ -24,8 +24,14 @@ export function useTransport(t: nodemailer.Transporter | null): void {
 
 /** Called at boot: a production auth-service without mail would leave every signup unverifiable. */
 export function assertMailConfigured(): void {
-  if (config.nodeEnv === 'production' && !transport) {
-    throw new Error('Refusing to start in production: SMTP_HOST is not set, so no verification or reset code could be sent.');
+  if (config.nodeEnv === 'production') {
+    if (!transport) {
+      throw new Error('Refusing to start in production: SMTP_HOST is not set, so no verification or reset code could be sent.');
+    }
+    const from = (config.smtp.from || '').trim();
+    if (!from || /@(localhost|example\.com)\b/i.test(from)) {
+      throw new Error('Refusing to start in production: MAIL_FROM must be set to a verified non-localhost sender address.');
+    }
   }
 }
 

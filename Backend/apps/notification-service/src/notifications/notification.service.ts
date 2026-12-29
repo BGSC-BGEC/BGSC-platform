@@ -12,6 +12,7 @@ import { v4 as uuid } from 'uuid';
 import { allOf, keysetFilter, pageOf } from './cursor';
 import { ListNotificationsInput } from './notification.schemas';
 import { isMuted } from './preferences';
+import { sendPushForNotifications } from '../broadcast/expoPush';
 
 /**
  * The inbox: writes that create notifications, and the four reads a client makes of its own.
@@ -39,7 +40,7 @@ const MONGO_DUPLICATE_KEY = 11000;
 
 interface MongoWriteError {
     code?: number;
-    writeErrors?: { code?: number; err?: { code?: number } }[];
+    writeErrors?: { code?: number; index?: number; err?: { code?: number; index?: number } }[];
     /** Unordered `insertMany`: one entry per input; a document that failed validation holds its error. */
     results?: unknown[];
 }
@@ -109,6 +110,7 @@ export async function createOne(input: NotificationInput): Promise<boolean> {
     if (await isMuted(input.user_id, input.category)) return false;
     try {
         await Notification.create(documentFor(input));
+        void sendPushForNotifications([input]).catch(() => {});
         return true;
     } catch (err) {
         if (isDuplicate(err)) return false;
@@ -129,18 +131,39 @@ export const INSERT_BATCH = 500;
  */
 export async function createMany(inputs: NotificationInput[]): Promise<number> {
     let created = 0;
+    const insertedForPush: NotificationInput[] = [];
 
     for (let i = 0; i < inputs.length; i += INSERT_BATCH) {
-        const docs = inputs.slice(i, i + INSERT_BATCH).map(documentFor);
+        const batch = inputs.slice(i, i + INSERT_BATCH);
+        const docs = batch.map(documentFor);
         try {
             const inserted = await Notification.insertMany(docs, { ordered: false, throwOnValidationError: true });
             created += inserted.length;
+            insertedForPush.push(...batch);
         } catch (err) {
             if (!allDuplicates(err)) throw err;
-            // Some of the batch may still have landed; count what the driver managed.
-            const rejected = (err as MongoWriteError).writeErrors?.length ?? docs.length;
+            // Some of the batch may still have landed; count what the driver managed and only push
+            // to the subset that genuinely inserted (replayed duplicates must never re-alert).
+            const writeErrors = (err as MongoWriteError).writeErrors;
+            const rejected = writeErrors?.length ?? docs.length;
             created += docs.length - rejected;
+            if (Array.isArray(writeErrors) && docs.length - rejected > 0) {
+                const rejectedIndices = new Set<number>();
+                for (const we of writeErrors) {
+                    const idx = we?.index ?? we?.err?.index;
+                    if (typeof idx === 'number') rejectedIndices.add(idx);
+                }
+                if (rejectedIndices.size === writeErrors.length) {
+                    for (let idx = 0; idx < batch.length; idx++) {
+                        if (!rejectedIndices.has(idx)) insertedForPush.push(batch[idx]);
+                    }
+                }
+            }
         }
+    }
+
+    if (insertedForPush.length > 0) {
+        void sendPushForNotifications(insertedForPush).catch(() => {});
     }
 
     return created;

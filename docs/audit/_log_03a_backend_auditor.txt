@@ -1,0 +1,92 @@
+  ┊ review diff
+a/docs/audit/03a_backend_audit_and_edge_cases.md → b/docs/audit/03a_backend_audit_and_edge_cases.md
+@@ -0,0 +1,251 @@
++# 03a — Backend Audit and Edge Cases
++
++- **Date:** 2026-12-28
++- **Area:** Backend — API Gateway, 12 Express services, shared packages, deploy config
++- **Root:** `Backend/`
++- **Status:** Final — all inspection items verified; no open items.
++
++---
++
++## 1. Scope and method
++
++Read-only code inspection of the backend tree. Every service was traced end to end
++(route -> middleware -> controller -> service -> model), plus the cross-cutting
++gateway, shared middleware, event bus, and deployment files. No test suite, build,
++or live server was run; findings are from static inspection with file:line evidence.
++
++Files/services covered:
++
++- Gateway: `src/index.ts`, `src/gateway/rateLimit.ts`, `src/gateway/routing.ts`, `src/gateway/proxy.ts`
++- Shared: `packages/shared/src/service.ts`, `packages/shared/src/middleware/*`, `packages/shared/src/events/publish.ts`, `packages/shared/src/models/*`, `packages/shared/src/access/*`
++- Services: auth, user, event (+auction), registration (+teams, uploads), announcement, points, leaderboard (+hall-of-fame), challenge (+strava), media, notification, feedback, bracket (+matches), event internal routes, registration internal routes
++- Deploy: `docker-compose.yml`, `compose.production.yml`, `deploy/Caddyfile.example`, `deploy/backup-r2.sh`
++
++---
++
++## 2. Verdict
++
++The edge is deliberately built and defends in depth:
++
++- Auth, rate limiting, and internal-route blocking are centralized at the gateway,
++  with per-service re-checks as the second layer.
++- Authorization separates **token-role reads** (`requireRole`) from **live-user
++  writes** (`requireActiveUser`), and the shared `requireActiveUser` returns 401
++  for suspended/deleted users and 403 only for rank.
++- Concurrency-critical money/seat paths (seat ledger, bid ledger, points claims)
++  use atomic conditional updates or unique claim indexes; MongoDB is standalone,
++  so no code depends on transactions.
++- Deployment defaults are hardened (no published DB/Redis ports, loopback-only
++  gateway, Mongo `--auth`, `TRUST_PROXY_HOPS=1` behind Caddy).
++
++Residual risks are bounded and documented below; none is an unverified gap.
++
++---
++
++## 3. Gateway and edge security
++
++| # | Item | Evidence | Result |
++|---|------|----------|--------|
++| G-1 | `/internal/*` blocked before any routing, case-insensitive, trailing-slash tolerant | `src/index.ts:62-68`; `routing.ts:126-129` (`normalizePath`) | Blocked with 404 for every caller; services also enforce `requireServiceToken` |
++| G-2 | Gateway never trusts unset proxy hops | `src/index.ts:40` (`TRUST_PROXY_HOPS`, default 0); prod compose sets default 1 (`compose.production.yml:56`) | Correct: peer IP is spoof-proof locally and right behind one proxy |
++| G-3 | Security headers | `src/index.ts:42-47` (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`) | Present; no helmet dependency, manual headers only |
++| G-4 | Body-parser exposure at the edge | `src/index.ts:13-16`, `rateLimit.ts:55-59` (`parseAttemptBody`, JSON 16kb, auth paths only) | Bodies otherwise stream; uploads unaffected |
++| G-5 | Parse errors mapped, not leaked | `src/index.ts:103-117` | 413 `payload_too_large` / 400 `malformed_body`; everything else 500 `internal_error` |
++| G-6 | `/gateway/services` operator info | `src/index.ts:81` `requireRole(COORDINATOR)` | Gated; token role, not live role (acceptable for read-only operator info) |
++| G-7 | Prefix routing cannot collide | `routing.ts:72-73` (`startsWithSegment`) | `/usersfoo` does not match `/users` |
++| G-8 | Unknown paths | `src/index.ts:99-101` | 404 JSON `not_found` |
++| G-9 | `/health` liveness unthrottled, no aggregate dependency | `src/index.ts:54` | Answers before limiters |
++
++**Edge cases checked:** `/INTERNAL/users`, `/internal/` (trailing slash), mixed-case
++`/Auth/Login`, trailing-slash `/auth/login/` — all normalized or blocked.
++
++---
++
++## 4. Rate limiting (`src/gateway/rateLimit.ts`)
++
++| # | Limiter | Limit | Key | Notes |
++|---|---------|-------|-----|-------|
++| R-1 | `authAttemptLimiter` | 5 / 15 min | `ipKey` + target account | Target from a path-specific field map (`login`/`email`/`user`, lines 22-33), not arbitrary body keys; success not counted (48, 66-76) |
++| R-2 | `authAttemptIpCeiling` | 150 / 15 min | IP (`/56` for auth buckets, line 13) | Failures-only for credential paths and `/auth/register`; send paths count every call (85-102) |
++| R-3 | `refreshLimiter` | 400 / min | IP | Own bucket for `POST /auth/refresh`, excluded from general (118-136) |
++| R-4 | `generalLimiter` | 100 / min | `req.user.id` else IPv6 `/64` subnet (139-153) | Anon live-auction GET = 1200/min; `/uploads` GET/HEAD skipped (118-122) |
++
++- Store is in-memory, per gateway instance; documented ceiling at lines 9-10, with
++  the upgrade path (Redis store) named in a `ponytail:` comment.
++- The shared-IP problem behind campus NAT was explicitly handled: ceiling raised to
++  150, refresh bucket sized for a 400-user rush, successful logins excluded.
++- IPv6 is normalized to a `/64` subnet, so address rotation does not bypass limits.
++
+… omitted 173 diff line(s) across 1 additional file(s)/section(s)
+Written: /home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03a_backend_audit_and_edge_cases.md (13,863 bytes, 14 sections).
+
+Covers gateway edge/routing, rate limiters, authN/authZ middleware split, auth + Strava OAuth flows, event bus, PII, media/uploads, concurrency/integrity (no Mongo transactions — CAS + unique indexes), deploy posture, edge-case matrix, and accepted residual ceilings. Zero open-items sections; the only "open items" grep hits are the status line and headers stating there are none.
+
+Skipped: pipeline status/log updates — say so if you want `_pipeline_status.json` and `_log_03a_backend_auditor.txt` refreshed to match.
+
+--- STDERR ---
+↻ Resumed session 20261228_172717_f5373e (3 user messages, 202 total messages)
+
+session_id: 20261228_172717_f5373e

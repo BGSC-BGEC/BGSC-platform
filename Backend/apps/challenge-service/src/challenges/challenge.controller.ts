@@ -102,7 +102,12 @@ export const review = wrap(async (req: Request, res: Response) => {
 });
 
 export const withdraw = wrap(async (req: Request, res: Response) => {
-    const participation = await part.withdraw(req.params.id as string, req.body.reason, actorOf(res));
+    const participation = await part.withdraw(
+        req.params.id as string,
+        req.body.reason,
+        actorOf(res),
+        userOf(res).role as UserRole
+    );
     res.json(participation);
 });
 

@@ -14,6 +14,7 @@ import {
   type EventRegistration,
 } from '../../services/registrationService'
 import { downloadCsv, csvSafeName } from '../leaderboard/csv'
+import { useCan } from '../../services/permissions'
 
 export interface EventDetailModalProps {
   event: ClubEvent | null
@@ -51,6 +52,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
   onEventUpdated,
   onEventDeleted,
 }) => {
+  const canManage = useCan('events.manage')
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview')
   const [status, setStatus] = useState<EventStatus>('upcoming')
   const [venue, setVenue] = useState('')
@@ -491,47 +493,51 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            1. Overview & Lifecycle
+            {canManage ? '1. Overview & Lifecycle' : 'Overview'}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('form')}
-            className={`px-4 py-2 text-xs font-bold uppercase border-b-2 transition-colors cursor-pointer ${
-              activeTab === 'form'
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            2. Registration Form
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('registrations')}
-            className={`px-4 py-2 text-xs font-bold uppercase border-b-2 transition-colors cursor-pointer ${
-              activeTab === 'registrations'
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            3. Registrations & Attendance
-          </button>
-          {showCaptains && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('captains')}
-              className={`px-4 py-2 text-xs font-bold uppercase border-b-2 transition-colors cursor-pointer ${
-                activeTab === 'captains'
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              4. Captain Applications
-              {pendingCaptains > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-primary text-primary-foreground rounded">
-                  {pendingCaptains}
-                </span>
+          {canManage && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('form')}
+                className={`px-4 py-2 text-xs font-bold uppercase border-b-2 transition-colors cursor-pointer ${
+                  activeTab === 'form'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                2. Registration Form
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('registrations')}
+                className={`px-4 py-2 text-xs font-bold uppercase border-b-2 transition-colors cursor-pointer ${
+                  activeTab === 'registrations'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                3. Registrations & Attendance
+              </button>
+              {showCaptains && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('captains')}
+                  className={`px-4 py-2 text-xs font-bold uppercase border-b-2 transition-colors cursor-pointer ${
+                    activeTab === 'captains'
+                      ? 'border-primary text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  4. Captain Applications
+                  {pendingCaptains > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-primary text-primary-foreground rounded">
+                      {pendingCaptains}
+                    </span>
+                  )}
+                </button>
               )}
-            </button>
+            </>
           )}
           <button
             type="button"
@@ -691,30 +697,36 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                         No image
                       </div>
                     )}
-                    <label
-                      className={`inline-block px-3 py-1.5 text-xs font-bold border border-foreground/70 rounded ${
-                        frozen || uploadingKind ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:bg-primary hover:text-primary-foreground'
-                      }`}
-                    >
-                      {uploadingKind === kind ? 'Uploading…' : url ? 'Replace' : 'Upload'}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        disabled={frozen || Boolean(uploadingKind)}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0]
-                          e.target.value = ''
-                          if (file) handleImageUpload(kind, file)
-                        }}
-                      />
-                    </label>
-                    {frozen && <p className="text-[10px] text-muted-foreground">Images are frozen for past/cancelled events.</p>}
+                    {canManage && (
+                      <>
+                        <label
+                          className={`inline-block px-3 py-1.5 text-xs font-bold border border-foreground/70 rounded ${
+                            frozen || uploadingKind ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:bg-primary hover:text-primary-foreground'
+                          }`}
+                        >
+                          {uploadingKind === kind ? 'Uploading…' : url ? 'Replace' : 'Upload'}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="hidden"
+                            disabled={frozen || Boolean(uploadingKind)}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0]
+                              e.target.value = ''
+                              if (file) handleImageUpload(kind, file)
+                            }}
+                          />
+                        </label>
+                        {frozen && <p className="text-[10px] text-muted-foreground">Images are frozen for past/cancelled events.</p>}
+                      </>
+                    )}
                   </div>
                 )
               })}
             </div>
 
+            {canManage && (
+              <>
             {/* Points for this event (points_pool) */}
             <div className="p-3 border border-border rounded space-y-3">
               <span className="text-muted-foreground block uppercase font-bold text-[10px]">Points</span>
@@ -811,6 +823,8 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 {isSaving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
+              </>
+            )}
           </div>
         )}
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Gavel, Pause, Play, RotateCcw, Plus, AlertTriangle, Loader2 } from 'lucide-react'
 import type { AuctionLot, AuctionStatus, TeamPurse } from '../../types/auction'
 import { Button } from '../ui/button'
@@ -8,6 +8,7 @@ export interface AuctionControlPanelProps {
   activeLot: AuctionLot | null
   teams: TeamPurse[]
   status: AuctionStatus
+  minIncrement?: number
   isSubmitting: boolean
   /** Live bid countdown still running: the backend refuses to settle early (409 timer_running). */
   timerRunning?: boolean
@@ -21,6 +22,7 @@ export const AuctionControlPanel: React.FC<AuctionControlPanelProps> = ({
   activeLot,
   teams,
   status,
+  minIncrement = 100,
   isSubmitting,
   timerRunning = false,
   onAdvance,
@@ -28,16 +30,34 @@ export const AuctionControlPanel: React.FC<AuctionControlPanelProps> = ({
   onPlaceBid,
   onReset,
 }) => {
+  const safeMin = Math.max(1, minIncrement)
+  const incrementOptions = useMemo(
+    () => [safeMin, safeMin * 2, safeMin * 5],
+    [safeMin]
+  )
   const [selectedTeamId, setSelectedTeamId] = useState<string>(
     teams[0]?.team_id || ''
   )
-  const [increment, setIncrement] = useState<number>(1000)
+  const [increment, setIncrement] = useState<number>(safeMin)
   const [biddingError, setBiddingError] = useState<string | null>(null)
   const [isBidding, setIsBidding] = useState(false)
 
+  // Keep selectedTeamId valid when switching events or refreshing teams (F-03).
+  useEffect(() => {
+    if (!teams.some((t) => t.team_id === selectedTeamId)) {
+      setSelectedTeamId(teams[0]?.team_id || '')
+    }
+  }, [teams, selectedTeamId])
+
+  // Keep increment >= configured minIncrement when config updates.
+  useEffect(() => {
+    setIncrement((prev) => (prev < safeMin ? safeMin : prev))
+  }, [safeMin])
+
+  const effectiveIncrement = Math.max(increment, safeMin)
   const hasBid = Boolean(activeLot?.current_bid && activeLot?.current_bidder)
   const nextBidAmount = activeLot?.current_bid
-    ? activeLot.current_bid + increment
+    ? activeLot.current_bid + effectiveIncrement
     : activeLot
     ? activeLot.base_price
     : 0
@@ -176,14 +196,14 @@ export const AuctionControlPanel: React.FC<AuctionControlPanelProps> = ({
               Bid Increment
             </label>
             <div className="grid grid-cols-3 gap-2">
-              {[1000, 2500, 5000].map((inc) => (
+              {incrementOptions.map((inc) => (
                 <button
                   key={inc}
                   type="button"
                   onClick={() => setIncrement(inc)}
                   className={cn(
                     'w-full py-2 text-xs font-mono font-bold rounded-xl border transition-all cursor-pointer text-center',
-                    increment === inc
+                    effectiveIncrement === inc
                       ? 'border-primary bg-primary text-primary-foreground shadow-xs'
                       : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}

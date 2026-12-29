@@ -15,8 +15,13 @@ import { BracketTree } from '../components/tournaments/BracketTree'
 import { MatchScoreModal } from '../components/tournaments/MatchScoreModal'
 import { GenerateBracketModal } from '../components/tournaments/GenerateBracketModal'
 import { PageError } from '../components/ui/page-error'
+import { useCan } from '../services/permissions'
+
+const LIVE_BRACKET_POLL_MS = 10_000
 
 export const Tournaments: React.FC = () => {
+  const canManageBrackets = useCan('brackets.manage')
+  const canResetBrackets = useCan('brackets.reset')
   const [events, setEvents] = useState<ClubEvent[]>([])
   const [selectedEventId, setSelectedEventId] = useState<string>('')
   const [bracket, setBracket] = useState<Bracket | null>(null)
@@ -96,6 +101,28 @@ export const Tournaments: React.FC = () => {
     }
   }, [selectedEventId])
 
+  // Poll active brackets every 10s while visible and not editing a modal so spectators & staff see live updates.
+  useEffect(() => {
+    if (!selectedEventId || !bracket || bracket.status !== 'active' || isScoreModalOpen || isGenerateModalOpen) {
+      return
+    }
+    let cancelled = false
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      bracketService
+        .getBracket(selectedEventId)
+        .then((fresh) => {
+          if (!cancelled && fresh) setBracket(fresh)
+        })
+        .catch(() => undefined)
+    }, LIVE_BRACKET_POLL_MS)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [selectedEventId, bracket?.id, bracket?.status, isScoreModalOpen, isGenerateModalOpen])
+
   const selectedEvent = useMemo(() => {
     return events.find((e) => e.id === selectedEventId) || null
   }, [events, selectedEventId])
@@ -105,6 +132,7 @@ export const Tournaments: React.FC = () => {
   }
 
   const handleSelectMatch = (match: Match) => {
+    if (!canManageBrackets) return
     setSelectedMatch(match)
     setIsScoreModalOpen(true)
   }
@@ -120,6 +148,16 @@ export const Tournaments: React.FC = () => {
     })
     setIsScoreModalOpen(false)
     setSelectedMatch(null)
+
+    // Re-fetch full bracket so winner advancement into the next round appears immediately.
+    if (selectedEventId) {
+      bracketService
+        .getBracket(selectedEventId)
+        .then((fresh) => {
+          if (fresh) setBracket(fresh)
+        })
+        .catch(() => undefined)
+    }
   }
 
   const handleBracketGenerated = (newBracket: Bracket) => {
@@ -229,16 +267,18 @@ export const Tournaments: React.FC = () => {
               </div>
 
               {/* Reset Draw */}
-              <button
-                type="button"
-                onClick={handleResetBracket}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border text-rose-500 hover:border-rose-500/40 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Reset Draw</span>
-              </button>
+              {canResetBrackets && (
+                <button
+                  type="button"
+                  onClick={handleResetBracket}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-border text-rose-500 hover:border-rose-500/40 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Reset Draw</span>
+                </button>
+              )}
             </>
-          ) : (
+          ) : canManageBrackets ? (
             <button
               type="button"
               onClick={() => setIsGenerateModalOpen(true)}
@@ -247,7 +287,7 @@ export const Tournaments: React.FC = () => {
               <Plus className="w-4 h-4" />
               Generate Bracket
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -269,16 +309,18 @@ export const Tournaments: React.FC = () => {
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
             Generate the official draw to establish fixtures, assign participant seeds, schedule match times, and record live scores.
           </p>
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setIsGenerateModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 hover:bg-orange-600 text-white transition-colors cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              Generate Bracket
-            </button>
-          </div>
+          {canManageBrackets && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setIsGenerateModalOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 hover:bg-orange-600 text-white transition-colors cursor-pointer shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                Generate Bracket
+              </button>
+            </div>
+          )}
         </div>
       )}
 

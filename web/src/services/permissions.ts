@@ -16,22 +16,42 @@ const RANK: Record<UserRole, number> = {
 }
 
 export type Permission =
-  | 'users.view' //            GET  /users                         coordinator+
+  | 'events.manage' //         POST/PATCH/DELETE /events            core+
+  | 'brackets.manage' //       POST /brackets, PATCH /matches/*     core+
+  | 'brackets.reset' //        DELETE /brackets/:event_id           coordinator+
+  | 'announcements.create' //  POST/PATCH /announcements            core+
+  | 'announcements.delete' //  DELETE /announcements/:id            coordinator+
+  | 'challenges.manage' //     POST/PATCH /challenges               core+
+  | 'challenges.delete' //     DELETE /challenges/:id               coordinator+
+  | 'hallOfFame.manage' //     POST/PATCH /hall-of-fame             core+
+  | 'hallOfFame.delete' //     DELETE /hall-of-fame/:id             coordinator+
+  | 'media.manage' //          POST /media/albums, moderate         core+
+  | 'feedback.view' //         GET/PATCH /feedback                  core+
+  | 'points.rules.view' //     GET /points/rules                    core+
+  | 'points.rules.edit' //     PATCH /points/rules/:id              coordinator+
+  | 'points.adjust' //         POST /points/adjust                  coordinator+
+  | 'users.view' //            GET  /users                          coordinator+
   | 'users.manage' //          PATCH /users/:ref/role|status        coordinator+
-  | 'points.adjust' //         POST /points/adjust                 coordinator+
-  | 'points.rules.edit' //     PATCH /points/rules/:id             coordinator+
-  | 'hallOfFame.delete' //     DELETE /hall-of-fame/:id            coordinator+
-  | 'announcements.delete' //  DELETE /announcements/:id           coordinator+
-  | 'challenges.delete' //     DELETE /challenges/:id              coordinator+
+  | 'whatsapp.manage' //       GET/PATCH /notifications/whatsapp/config coordinator+
 
 const FLOOR: Record<Permission, UserRole> = {
+  'events.manage': 'core',
+  'brackets.manage': 'core',
+  'brackets.reset': 'coordinator',
+  'announcements.create': 'core',
+  'announcements.delete': 'coordinator',
+  'challenges.manage': 'core',
+  'challenges.delete': 'coordinator',
+  'hallOfFame.manage': 'core',
+  'hallOfFame.delete': 'coordinator',
+  'media.manage': 'core',
+  'feedback.view': 'core',
+  'points.rules.view': 'core',
+  'points.rules.edit': 'coordinator',
+  'points.adjust': 'coordinator',
   'users.view': 'coordinator',
   'users.manage': 'coordinator',
-  'points.adjust': 'coordinator',
-  'points.rules.edit': 'coordinator',
-  'hallOfFame.delete': 'coordinator',
-  'announcements.delete': 'coordinator',
-  'challenges.delete': 'coordinator',
+  'whatsapp.manage': 'coordinator',
 }
 
 export function rankOf(role: UserRole | undefined): number {

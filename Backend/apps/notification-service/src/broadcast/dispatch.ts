@@ -17,7 +17,7 @@ import {
 import { v4 as uuid } from 'uuid';
 import * as client from './announcement-client';
 import { renderWhatsApp } from './templates';
-import { ProviderError, destinationFor, isConfigured, sendText } from './whatsapp';
+import { ProviderError, isWhatsAppConfigured, resolveDestination, sendAnnouncement } from './whatsapp';
 
 /**
  * The outbound half of a broadcast: claim, gate, send, record, retry.
@@ -276,7 +276,7 @@ export async function attempt(row: INotificationDispatch): Promise<void> {
     // all, both are true, and "WhatsApp is not set up" is the useful half. Reversed, a deployment
     // that has never configured the provider reports `no_group_mapped` on every category and sends
     // whoever reads it hunting for a missing group id that was never the problem.
-    if (!isConfigured()) {
+    if (!(await isWhatsAppConfigured())) {
         await settle(claimed, { status: 'skipped', error: 'not_configured' });
         return;
     }
@@ -328,7 +328,11 @@ export async function attempt(row: INotificationDispatch): Promise<void> {
 
     let messageId: string;
     try {
-        messageId = await sendText(claimed.destination, body);
+        messageId = await sendAnnouncement(claimed.destination, body, {
+            title: a.title,
+            body: a.body,
+            author: a.author.display_name,
+        });
     } catch (err) {
         const message = err instanceof ProviderError ? err.message : (err as Error).message;
         if (err instanceof ProviderError && err.definite) {
@@ -360,7 +364,8 @@ export async function attempt(row: INotificationDispatch): Promise<void> {
  */
 export async function dispatchAnnouncement(a: IAnnouncement): Promise<void> {
     for (const category of a.categories) {
-        const row = await claim(a._id, 'whatsapp', category, destinationFor(category));
+        const destination = await resolveDestination(category);
+        const row = await claim(a._id, 'whatsapp', category, destination);
         if (row) await attempt(row);
     }
 

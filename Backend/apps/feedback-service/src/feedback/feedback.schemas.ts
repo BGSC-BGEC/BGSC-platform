@@ -63,6 +63,7 @@ export const ListTicketsQuery = z.object({
     severity: z.enum(FEEDBACK_SEVERITY).optional(),
     kind: z.enum(FEEDBACK_KIND).optional(),
     event_id: z.string().uuid().optional(),
+    search: z.string().trim().max(100).optional(),
     limit: z.coerce.number().int().min(1).max(50).default(20),
     cursor: z.string().max(400).optional(),
 });

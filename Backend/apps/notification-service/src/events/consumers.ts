@@ -18,6 +18,7 @@ import {
     fanOutToStaff,
     refreshAnnouncementCards,
 } from '../broadcast/broadcast';
+import { removeAllPushTokensForUser } from '../broadcast/expoPush';
 import { TEMPLATES, render, renderMessage } from '../broadcast/templates';
 import { createOne, retract } from '../notifications/notification.service';
 
@@ -459,6 +460,7 @@ async function onUserDeleted(p: UserDeletedPayload): Promise<void> {
             },
         }
     );
+    await removeAllPushTokensForUser(p.user_id);
 }
 
 interface FeedbackRespondedPayload extends Record<string, unknown> {

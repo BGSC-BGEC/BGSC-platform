@@ -30,6 +30,7 @@ export const AUDIT_TARGET_TYPE = [
     // tournament, are both human acts with consequences — the two tests this list applies.
     'feedback_ticket',
     'match',
+    'whatsapp_config',
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPE)[number];
 

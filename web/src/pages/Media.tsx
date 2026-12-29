@@ -31,6 +31,7 @@ import type { MediaEventOption } from '../components/media/UploadMediaModal'
 import { CreateAlbumModal } from '../components/media/CreateAlbumModal'
 import { getEvents } from '../services/eventService'
 import { PageError } from '../components/ui/page-error'
+import { useCan } from '../services/permissions'
 
 function formatBytes(bytes: number): string {
   if (!bytes) return '0 MB'
@@ -42,6 +43,7 @@ function formatBytes(bytes: number): string {
 }
 
 export const Media: React.FC = () => {
+  const canManageMedia = useCan('media.manage')
   const [allMediaItems, setAllMediaItems] = useState<MediaItem[]>([])
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([])
   const [albums, setAlbums] = useState<MediaAlbum[]>([])
@@ -280,14 +282,16 @@ export const Media: React.FC = () => {
             <span>Reset Demo</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsAlbumOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded border border-border bg-card text-foreground hover:text-foreground hover:border-primary/50 transition-colors cursor-pointer"
-          >
-            <FolderPlus className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>New Album</span>
-          </button>
+          {canManageMedia && (
+            <button
+              type="button"
+              onClick={() => setIsAlbumOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded border border-border bg-card text-foreground hover:text-foreground hover:border-primary/50 transition-colors cursor-pointer"
+            >
+              <FolderPlus className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>New Album</span>
+            </button>
+          )}
 
           <button
             type="button"

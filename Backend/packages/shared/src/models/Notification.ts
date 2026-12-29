@@ -341,3 +341,75 @@ export const NotificationPreference = model<INotificationPreference>(
     NotificationPreferenceSchema,
     'notification_preferences'
 );
+
+/* ------------------------------------------------------------------ *
+ * push_tokens
+ * ------------------------------------------------------------------ */
+
+export const PUSH_PLATFORM = ['android', 'ios'] as const;
+export type PushPlatform = (typeof PUSH_PLATFORM)[number];
+
+/**
+ * Per-device Expo push token owned by notification-service (`push_tokens` collection).
+ *
+ * Unique on `token` rather than `(user_id, token)`: a single physical device only belongs to one
+ * signed-in member at a time, so upserting by `token` cleanly transfers ownership if a second user
+ * logs in on the same phone without leaking the previous user's alerts.
+ */
+export interface IPushToken extends Document<string> {
+    _id: string;
+    user_id: string;
+    token: string;
+    platform: PushPlatform;
+    created_at: Date;
+    updated_at: Date;
+}
+
+const PushTokenSchema = new Schema<IPushToken>(
+    {
+        _id: uuidId,
+        user_id: { type: String, required: true, index: true },
+        token: { type: String, required: true, trim: true, maxlength: 200 },
+        platform: { type: String, enum: PUSH_PLATFORM, required: true },
+    },
+    timestamps
+);
+
+PushTokenSchema.index({ token: 1 }, { unique: true });
+
+export const PushToken = model<IPushToken>('PushToken', PushTokenSchema, 'push_tokens');
+
+/* ------------------------------------------------------------------ *
+ * whatsapp_configs (singleton coordinator-managed broadcast settings)
+ * ------------------------------------------------------------------ */
+
+export interface IWhatsAppConfig extends Document<string> {
+    _id: string;
+    default_destination: string | null;
+    category_destinations: Record<string, string>;
+    phone_number_id: string | null;
+    template_name: string | null;
+    template_lang: string | null;
+    updated_by: string | null;
+    created_at: Date;
+    updated_at: Date;
+}
+
+const WhatsAppConfigSchema = new Schema<IWhatsAppConfig>(
+    {
+        _id: { type: String, required: true, default: 'default' },
+        default_destination: { type: String, default: null, trim: true, maxlength: 40 },
+        category_destinations: { type: Schema.Types.Mixed, default: () => ({}) },
+        phone_number_id: { type: String, default: null, trim: true, maxlength: 80 },
+        template_name: { type: String, default: null, trim: true, maxlength: 120 },
+        template_lang: { type: String, default: null, trim: true, maxlength: 20 },
+        updated_by: { type: String, default: null },
+    },
+    timestamps
+);
+
+export const WhatsAppConfig = model<IWhatsAppConfig>(
+    'WhatsAppConfig',
+    WhatsAppConfigSchema,
+    'whatsapp_configs'
+);

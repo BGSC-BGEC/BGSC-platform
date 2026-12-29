@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
-import { Plus, Search, Megaphone, AlertCircle } from 'lucide-react'
+import { Plus, Search, Megaphone, AlertCircle, MessageCircle } from 'lucide-react'
 import type { Announcement } from '../types/announcement'
 import { announcementService } from '../services/announcementService'
 import { eventService } from '../services/eventService'
@@ -8,13 +8,16 @@ import { useAuthStore } from '../stores/authStore'
 import { AnnouncementCard } from '../components/announcements/AnnouncementCard'
 import { AnnouncementHistory } from '../components/announcements/AnnouncementHistory'
 import { CreateAnnouncementModal } from '../components/announcements/CreateAnnouncementModal'
+import { WhatsAppSettingsModal } from '../components/announcements/WhatsAppSettingsModal'
 import { describeAnnouncementError } from '../components/announcements/announcementErrors'
 import { PageError } from '../components/ui/page-error'
 
 type View = 'feed' | 'history'
 
 export const Announcements: React.FC = () => {
+  const canCreate = useCan('announcements.create')
   const canDelete = useCan('announcements.delete')
+  const canManageWhatsApp = useCan('whatsapp.manage')
   // GET /announcements/stats is coordinator+ (same floor as delete). permissions.ts has no key for
   // it yet, so the rank is compared directly.
   const role = useAuthStore((s) => s.user?.role)
@@ -32,6 +35,7 @@ export const Announcements: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -54,14 +58,17 @@ export const Announcements: React.FC = () => {
       })
 
     // Titles for event-scoped audiences. Best effort: without them the id is shown.
-    eventService.getEvents().then((events) => {
-      if (ignore) return
-      const map: Record<string, string> = {}
-      events.forEach((ev) => {
-        map[ev.id] = ev.title
+    eventService
+      .getEvents()
+      .then((events) => {
+        if (ignore) return
+        const map: Record<string, string> = {}
+        events.forEach((ev) => {
+          map[ev.id] = ev.title
+        })
+        setEventTitles(map)
       })
-      setEventTitles(map)
-    })
+      .catch(() => {})
 
     return () => {
       ignore = true
@@ -180,14 +187,28 @@ export const Announcements: React.FC = () => {
             Publish and manage campus sports bulletins, weather updates, and esports notifications.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 hover:bg-orange-600 text-primary-foreground transition-colors self-start sm:self-auto cursor-pointer shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          Create Broadcast
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {canManageWhatsApp && (
+            <button
+              type="button"
+              onClick={() => setIsWhatsAppModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 text-emerald-500" />
+              WhatsApp Settings
+            </button>
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 hover:bg-orange-600 text-primary-foreground transition-colors cursor-pointer shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              Create Broadcast
+            </button>
+          )}
+        </div>
       </div>
 
       {/* View switch (History is coordinator+) */}
@@ -321,8 +342,8 @@ export const Announcements: React.FC = () => {
               key={announcement.id}
               announcement={announcement}
               onDelete={canDelete ? handleDelete : undefined}
-              onPublish={handlePublish}
-              onUnschedule={handleUnschedule}
+              onPublish={canCreate ? handlePublish : undefined}
+              onUnschedule={canCreate ? handleUnschedule : undefined}
               eventTitle={
                 announcement.audience?.eventId
                   ? eventTitles[announcement.audience.eventId]
@@ -339,6 +360,13 @@ export const Announcements: React.FC = () => {
         onClose={() => setIsCreateModalOpen(false)}
         onCreated={handleCreate}
       />
+
+      {canManageWhatsApp && (
+        <WhatsAppSettingsModal
+          isOpen={isWhatsAppModalOpen}
+          onClose={() => setIsWhatsAppModalOpen(false)}
+        />
+      )}
     </div>
   )
 }

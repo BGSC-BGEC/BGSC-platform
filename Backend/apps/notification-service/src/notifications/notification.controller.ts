@@ -1,8 +1,16 @@
 import { INotification, wrap } from '@bgsc/shared';
 import { Request } from 'express';
+import * as push from '../broadcast/expoPush';
+import * as whatsapp from '../broadcast/whatsapp';
 import * as prefs from './preferences';
 import * as svc from './notification.service';
-import { ListNotificationsInput, UpdatePreferencesInput } from './notification.schemas';
+import {
+    ListNotificationsInput,
+    RegisterPushTokenInput,
+    UnregisterPushTokenInput,
+    UpdatePreferencesInput,
+    UpdateWhatsAppConfigInput,
+} from './notification.schemas';
 
 /**
  * Thin by construction: parse, call the service, answer. No business logic, no `res.status(...)`
@@ -56,4 +64,29 @@ export const dismiss = wrap(async (req, res) => {
     await svc.dismiss(actorId(req), id);
     // Nothing to say; the row is gone.
     res.status(204).send();
+});
+
+export const registerPushToken = wrap(async (req, res) => {
+    const { token, platform } = req.body as RegisterPushTokenInput;
+    await push.registerPushToken(actorId(req), token, platform);
+    res.json({ registered: true });
+});
+
+export const unregisterPushToken = wrap(async (req, res) => {
+    const { token } = req.body as UnregisterPushTokenInput;
+    await push.unregisterPushToken(actorId(req), token);
+    res.status(204).send();
+});
+
+export const getWhatsAppConfig = wrap(async (_req, res) => {
+    res.json(await whatsapp.getWhatsAppConfigView());
+});
+
+export const updateWhatsAppConfig = wrap(async (req, res) => {
+    const updated = await whatsapp.updateWhatsAppConfig(
+        req.body as UpdateWhatsAppConfigInput,
+        actorId(req),
+        req.ip ?? null
+    );
+    res.json(updated);
 });

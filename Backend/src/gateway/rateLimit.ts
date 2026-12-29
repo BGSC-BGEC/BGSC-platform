@@ -89,7 +89,9 @@ export const ceilingSkips = (req: Request, res: Response) =>
 
 export const authAttemptIpCeiling = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 30,
+    // Raised from 30 -> 150 so 400 students onboarding/logging in behind one campus NAT IP do not
+    // lock out the entire college after a handful of mistyped passwords or reset resends.
+    limit: 150,
     standardHeaders: false,
     legacyHeaders: false,
     message: { error: 'too_many_requests' },
@@ -99,11 +101,17 @@ export const authAttemptIpCeiling = rateLimit({
     requestWasSuccessful: ceilingSkips,
 });
 
+const isAuctionLiveRead = (req: Request): boolean => {
+    if (req.method !== 'GET') return false;
+    const p = normalizePath(req.path);
+    return /^\/(?:events\/[^/]+\/auction\/live|auction\/events\/[^/]+\/live)$/.test(p);
+};
+
 /**
  * Requests the general bucket never counts:
  *  - `POST /auth/refresh`: a renewal that lost to the bucket logged the user out (the client drops
  *    the session on a failed refresh), so a busy screen spent its own sign-in. It gets its own
- *    modest per-IP bucket (`refreshLimiter`) instead of a free ride.
+ *    per-IP bucket (`refreshLimiter`) sized for campus NAT rushes instead of a free ride.
  *  - `GET`/`HEAD` under `/uploads/`: one screen of avatars and event images is dozens of requests,
  *    and they shared the bucket with the API calls (and the refresh) that screen needed.
  */
@@ -114,12 +122,12 @@ export const generalLimiterSkips = (req: Request) => {
 };
 
 /**
- * POST /auth/refresh: modest per-IP bucket instead of a free endpoint. Generous enough for a busy
- * screen's retries, tight enough that the token endpoint cannot be hammered anonymously.
+ * POST /auth/refresh: per-IP bucket sized for a 400-user campus NAT rush opening the app with
+ * expired 15m access tokens, while still capping anonymous abuse.
  */
 export const refreshLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: 30,
+    limit: 400,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { error: 'too_many_requests' },
@@ -127,12 +135,14 @@ export const refreshLimiter = rateLimit({
     keyGenerator: ipKey,
 });
 
-/** 100 requests per minute per user, falling back to IP for anonymous callers. */
+/** 100 requests per minute per user, falling back to IP for anonymous callers (higher for live auction reads). */
 export const generalLimiter = [
     refreshLimiter,
     rateLimit({
         windowMs: 60 * 1000,
-        limit: 100,
+        // 400 anonymous guests behind one campus NAT polling every 2s = 12,000 req/min; hits
+        // event-service's 750ms in-memory cache (~1.3 Mongo queries/sec).
+        limit: (req) => (!req.user?.id && isAuctionLiveRead(req) ? 15000 : 100),
         standardHeaders: 'draft-7',
         legacyHeaders: false,
         message: { error: 'too_many_requests' },

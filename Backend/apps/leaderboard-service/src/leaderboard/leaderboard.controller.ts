@@ -18,6 +18,12 @@ export const getGlobalLeaderboard = wrap(async (req: Request, res: Response) => 
     res.json(result);
 });
 
+export const getMyGlobalRank = wrap(async (req: Request, res: Response) => {
+    const actor = writeActor(req);
+    const result = await svc.getMyGlobalRank(actor.id, req.query as unknown as QueryGlobalLeaderboardInput);
+    res.json(result);
+});
+
 export const getEventLeaderboard = wrap(async (req: Request, res: Response) => {
     const ref = req.params.ref as string;
     const result = await svc.getEventLeaderboard(

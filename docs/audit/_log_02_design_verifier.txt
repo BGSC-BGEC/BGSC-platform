@@ -1,0 +1,91 @@
+  ┊ review diff
+a/docs/audit/02_verified_design_matrix.md → b/docs/audit/02_verified_design_matrix.md
+@@ -0,0 +1,507 @@
++# Stage 2 — Verified Design Question Matrix
++
++- **Stage:** 2 (Design Question Verifier)
++- **Date:** 2026-12-28
++- **Repo / branch / HEAD:** `BGSC-platform` · `dev` · `7b7b5b2` (working tree dirty: 34 modified, 5 untracked per Stage 1; not re-counted here)
++- **Inputs:** `docs/audit/01_mvp_scope_and_questions.md` (all 73 questions Q-01..Q-73, plus gap table G-01..G-28), `GEMINI.md`
++- **Audit rule honored:** no application source was modified. This file is the only write.
++- **Evidence convention:** every claim below cites a real file with `path:line`. `path` is relative to the repo root. Where a fact comes only from Stage 1's reading of a doc (spec / checklist / timeline), it is labelled *"Stage 1 doc ref"* and is **not** counted as code-verified here. Route files are cited by their actual file path in `Backend/apps/...`.
++
++## 0. Classification legend
++
++| Label | Meaning |
++|---|---|
++| `CONFIRMED_GAP` | The gap/contradiction is real in code or is an unanswered product/ops decision with no code backing. Needs an owner decision or a fix. |
++| `NEEDS_BACKEND_AUDIT` | Question is answerable only by deeper backend inspection or a runtime/race test; file-level evidence gathered here narrows it. |
++| `NEEDS_FRONTEND_AUDIT` | Answer depends on web-admin or mobile UI behaviour/screens beyond what was checked here. |
++| `NEEDS_CONTRACT_CHECK` | Backend and at least one client disagree, or the client/server payload contract must be reconciled. |
++| `ALREADY_SOLVED` | Code already implements the expected behaviour; the question is answered (any residual work is documentation). |
++
++## 1. Summary
++
++| Label | Count | Question IDs |
++|---|---|---|
++| `CONFIRMED_GAP` | 27 | Q-01, Q-02, Q-03, Q-04, Q-08, Q-11, Q-13, Q-14, Q-15, Q-18, Q-24, Q-26, Q-30, Q-35, Q-43, Q-47, Q-49, Q-50, Q-51, Q-61, Q-65, Q-66, Q-69, Q-70, Q-71, Q-72, Q-73 |
++| `NEEDS_BACKEND_AUDIT` | 26 | Q-12, Q-16, Q-17, Q-19, Q-20, Q-21, Q-25, Q-28, Q-29, Q-31, Q-32, Q-33, Q-36, Q-37, Q-40, Q-41, Q-45, Q-46, Q-48, Q-52, Q-53, Q-55, Q-58, Q-60, Q-64, Q-67 |
++| `NEEDS_FRONTEND_AUDIT` | 5 | Q-06, Q-10, Q-34, Q-57, Q-68 |
++| `NEEDS_CONTRACT_CHECK` | 4 | Q-05, Q-07, Q-27, Q-39 |
++| `ALREADY_SOLVED` | 11 | Q-09, Q-22, Q-23, Q-38, Q-42, Q-44, Q-54, Q-56, Q-59, Q-62, Q-63 |
++| **Total** | **73** | |
++
++**Headline findings from this pass (all code-verified):**
++
++1. **G-21/Q-44 self-review IS blocked** — `participation.service.ts:464-469` throws `403 cannot_review_own_participation`. Stage 1 listed it as undefined; the service already closes it.
++2. **G-12/Q-30 is narrower than stated** — web's `SELECTABLE_LEADERBOARD_FORMATS` (`web/src/types/event.ts:155`) is `['points_table', 'round_robin', 'single_elim']`; `double_elim` and `elim_after_n` are *not* selectable at event creation (`CreateEventModal.tsx:438-440` maps over that list). But `points_table` *is* selectable and bracket generation supports only `round_robin` + `single_elim` (`bracket.service.ts:35,59-63`) → a `points_table` event hits `422 format_not_supported` on generate. The concrete leak is `points_table`, plus `EventDetailModal.tsx:610` still renders `elim_after_n` metadata for legacy/imported events.
++3. **Q-42 is already implemented** — `ScoreEntryTable` exists (`web/src/components/leaderboard/ScoreEntryTable.tsx:71,170`), is wired into `EventLeaderboardPanel.tsx:400`, and calls `submitEventScores` (`web/src/services/leaderboardService.ts:277`). Registry §4/§5 claim of "no score-entry UI" is stale.
++4. **Q-22 eligibility rules are enumerated in code** and are capacity/lifecycle only — no college-email, phone, role or team gate: `already_registered`, `event_cancelled`, `event_past`, `not_yet_open`, `registration_closed`, `capacity_full`, `registration_form_unavailable` (`event.service.ts:605-621`).
++5. **Q-08/Q-47 confirmed** — `web/src/app/router.tsx:36-64` has no `/verify-email`, `/reset-password`, or `/settings/integrations`; only `/`, `/landing`, `/login`, `/auth/callback`, `/privacy`, `/terms` are public.
++6. **Q-13 confirmed** — refresh-reuse grace is 30 s (`auth.service.ts:53,498-518`), reuse of a retired same-family token outside grace revokes the session (`:509-515`); there is **no** "keep me logged in" field in `auth.schemas.ts` (no `remember`/`keep` matches). Mobile `persist(..., keepSignedIn = true)` (`mobile/src/repositories/AuthRepository.ts:90-93`) is the only "keep" concept found.
++7. **Q-24 and Q-26 are documented ceilings in code** — override quota is check-then-write (`auction.service.ts:849-852, 902`); live-state cache is a per-process `Map` with 750 ms TTL (`auction/cache.ts:10,22-23`).
++8. **Q-62 is safe by construction** — ticket = `BG-` + 8 chars from a 28-symbol alphabet, generated with `crypto.randomInt` (`ticketNo.ts:8-15,19-25`), validated by strict regex (`ticketNo.ts:29`), submit rate is 5/hour per subject (`Feedback.ts:178`, `feedback.service.ts:116`), lookup route is `optionalAuth` with regex-validated param (`feedback.routes.ts:55`).
++9. **Q-54 retention exists** — `announcement-service/src/scheduler/tick.ts:61-83` archives and purges by `expires_at`.
++10. **Q-65 arithmetic confirmed** — anonymous live-auction read bucket is 1200/min per IP, everything else 100/min/user (`rateLimit.ts:138-148`); 400 guests × 30 polls/min = 12,000/min against 1,200.
++
++---
++
++## 2. Verified matrix (Q-01 … Q-73)
++
++### A. Launch scope & authority (Q-01..Q-04)
++
++#### Q-01 — Single Launch 1 scope authority — `CONFIRMED_GAP`
++- No single source of truth exists; the four competing definitions are all docs (Stage 1 doc refs: spec:3104-3150, MVP_Timeline_Plan_Updated.md:135-150, PUBLIC_LAUNCH_CHECKLIST.md:83, GEMINI.md:56-61). `GEMINI.md` was read this session and still asserts all integrations are enabled.
++- Code cannot resolve this: both team paths (`Event.ts:315-316` non-teamed null constraint; `bracket.service.ts:86-93` team participants) and auction path (`Backend/apps/event-service/src/auction/auction.service.ts`) are implemented regardless.
++- Resolution: product sign-off list. No code work.
++
++#### Q-02 — Launch date & go/no-go owner — `CONFIRMED_GAP`
++- Docs only (Stage 1 doc refs: timeline dates Sep 27 / Oct 15 / Oct 18 2026; GEMINI.md:45-50 provisioning remaining). Today 2026-12-28; all dates past. No code artifact can fix this.
++
++#### Q-03 — Capacity gate number — `CONFIRMED_GAP`
++- Product/ops decision (400 concurrent vs 500 registered vs 1,000 load-test vs 100 beta; Stage 1 doc refs). Related code constants are tuning knobs, not a gate: `rateLimit.ts:92-94` (150 auth IP ceiling raised for 400 students), `rateLimit.ts:129-130` (refresh 400/min), `scheduler.ts:29-32` (`EVENT_TICK_MS`/`LOT_TICK_MS`/`SEAT_TICK_MS`).
++
++#### Q-04 — Budget / stack — `CONFIRMED_GAP`
++- Ops decision. Code is provider-optional: SMTP is lazy (`Backend/apps/feedback-service/src/feedback/mailer.ts:6-8,25-30`; `Backend/apps/auth-service/src/auth/mailer.service.ts:34-42`), SMS is gated (`auth.service.ts:1210-1213`), Strava returns `503 strava_not_configured` (`Backend/apps/challenge-service/src/strava/tokens.ts:80`). Whether those providers are funded is not decidable from code.
++
++### B. Auth & RBAC (Q-05..Q-13)
++
++#### Q-05 — Guaranteed launch sign-in matrix (email+password vs Google) — `NEEDS_CONTRACT_CHECK`
++- Backend has both: email/password `POST /auth/register`, `/auth/register/verify`, `/auth/login`, `/auth/refresh` (`auth.routes.ts:32-35`), Google `GET /auth/google`, `GET /auth/google/callback`, `POST /auth/google/exchange` (`auth.routes.ts:72-74`).
++- Web login page has **no** Google entry point — search for `google|Google` in `web/src/pages/Login.tsx` returned 0 matches; the only Google-related web path is the callback route (`web/src/app/router.tsx:40`, `AuthCallback.tsx`).
++- Mobile maps Google errors, including `google_oauth_not_configured` (`mobile/src/repositories/AuthRepository.ts:94-95`), so mobile has a Google surface with a defined "not set up" message.
++- Contract to reconcile: which platform promises Google on day one (web clearly does not offer it); align checklist/spec/GEMINI.
++
++#### Q-06 — Does Google sign-in complete end-to-end on installed Android and web? — `NEEDS_FRONTEND_AUDIT`
++- Backend routes verified present (`auth.routes.ts:72-74`); mobile deep-link handling and the `bgsc://` PKCE path are described in the controller comment (`auth.controller.ts:106-107`) and the callback builds `login_code` with `URLSearchParams` (`auth.controller.ts:142`).
++- Web callback route exists (`web/src/app/router.tsx:40`) and `web/src/pages/AuthCallback.tsx` exists.
++- Cannot be closed from file reads: requires a real device build → Google button → account created. `GOOGLE_ERRORS.google_oauth_not_configured` (`mobile/src/repositories/AuthRepository.ts:95`) is evidence that the failure mode is still a defined runtime state.
++
++#### Q-07 — Email verification: code vs link — `NEEDS_CONTRACT_CHECK`
++- Code is now **code-based two-step**: `POST /auth/register` returns 202 and creates nothing (`auth.routes.ts:30-32`; `auth.controller.ts:35-37`); `POST /auth/register/verify` creates account + tokens (`auth.routes.ts:33`).
+… omitted 429 diff line(s) across 1 additional file(s)/section(s)
+Report written to `/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/02_verified_design_matrix.md` (67,933 bytes, only file touched).
+
+- All 73 questions (Q-01..Q-73) classified: 27 CONFIRMED_GAP, 26 NEEDS_BACKEND_AUDIT, 5 NEEDS_FRONTEND_AUDIT, 4 NEEDS_CONTRACT_CHECK, 11 ALREADY_SOLVED, each with path:line citations from the earlier inspection pass.
+- Includes §3 Stage 1 gap-table re-verification (G-20 resolved, G-21 partially resolved, G-12 narrowed) and §4 work orders A (Backend Auditor), B (Web/Mobile Frontend), C (Cross-Layer Contract Verifier).
+
+--- STDERR ---
+↻ Resumed session 20261228_161018_f81388 (2 user messages, 145 total messages)
+
+session_id: 20261228_161018_f81388

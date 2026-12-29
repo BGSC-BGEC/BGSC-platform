@@ -1,5 +1,6 @@
-import { NOTIFICATION_CATEGORY } from '@bgsc/shared';
+import { NOTIFICATION_CATEGORY, PUSH_PLATFORM } from '@bgsc/shared';
 import { z } from 'zod';
+import { EXPO_PUSH_TOKEN_REGEX } from '../broadcast/expoPush';
 
 /**
  * Request schemas. Zod strips unknown keys, which is the sanitization half of the job: a client
@@ -49,5 +50,40 @@ export const UpdatePreferencesSchema = z
         { message: 'no fields to update' }
     );
 
+export const RegisterPushTokenSchema = z.object({
+    token: z
+        .string()
+        .trim()
+        .regex(EXPO_PUSH_TOKEN_REGEX, 'must be a valid Expo push token'),
+    platform: z.enum(PUSH_PLATFORM),
+});
+
+export const UnregisterPushTokenSchema = z.object({
+    token: z
+        .string()
+        .trim()
+        .regex(EXPO_PUSH_TOKEN_REGEX, 'must be a valid Expo push token'),
+});
+
+const PhoneDestination = z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9]{8,16}$/, 'must be a valid phone number (8-16 digits, optional leading +)');
+
+export const UpdateWhatsAppConfigSchema = z.object({
+    default_destination: z.union([PhoneDestination, z.literal(''), z.null()]).optional(),
+    category_destinations: z
+        .record(z.string().max(40), z.union([PhoneDestination, z.literal('')]))
+        .optional(),
+    phone_number_id: z.union([z.string().trim().max(80), z.null()]).optional(),
+    template_name: z
+        .union([z.string().trim().regex(/^[a-z0-9_]+$/, 'lowercase letters, digits, underscores only').max(120), z.literal(''), z.null()])
+        .optional(),
+    template_lang: z.union([z.string().trim().max(20), z.literal(''), z.null()]).optional(),
+});
+
 export type ListNotificationsInput = z.infer<typeof ListNotificationsQuery>;
 export type UpdatePreferencesInput = z.infer<typeof UpdatePreferencesSchema>;
+export type RegisterPushTokenInput = z.infer<typeof RegisterPushTokenSchema>;
+export type UnregisterPushTokenInput = z.infer<typeof UnregisterPushTokenSchema>;
+export type UpdateWhatsAppConfigInput = z.infer<typeof UpdateWhatsAppConfigSchema>;

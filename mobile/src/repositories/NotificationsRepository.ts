@@ -95,6 +95,16 @@ export class NotificationsRepository {
   async deleteNotification(notificationId: string): Promise<void> {
     await api.delete(`/notifications/${encodeURIComponent(notificationId)}`);
   }
+
+  async registerPushToken(token: string, platform: 'android' | 'ios'): Promise<void> {
+    if (!(await signedIn())) return;
+    await api.post('/notifications/push-token', { token, platform });
+  }
+
+  async unregisterPushToken(token: string): Promise<void> {
+    if (!(await signedIn())) return;
+    await api.delete('/notifications/push-token', { data: { token } });
+  }
 }
 
 export const notificationsRepository = new NotificationsRepository();

@@ -16,6 +16,7 @@ import type { LiveAuctionState, AuctionLot } from '../types/auction'
 import type { ClubEvent } from '../types/event'
 import { auctionService } from '../services/auctionService'
 import { eventService } from '../services/eventService'
+import { useCan } from '../services/permissions'
 import { CurrentLotCard } from '../components/auction/CurrentLotCard'
 import { AuctionControlPanel } from '../components/auction/AuctionControlPanel'
 import { TeamPurseGrid } from '../components/auction/TeamPurseGrid'
@@ -23,6 +24,8 @@ import { LotQueueTable } from '../components/auction/LotQueueTable'
 import { PageError } from '../components/ui/page-error'
 
 export const Auction: React.FC = () => {
+  const canManage = useCan('events.manage')
+  const showDemoReset = import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true'
   const [events, setEvents] = useState<ClubEvent[]>([])
   const [selectedEventId, setSelectedEventId] = useState<string>('')
 
@@ -349,8 +352,9 @@ export const Auction: React.FC = () => {
             </select>
           )}
 
-          {(auctionState?.status === 'not_started' ||
-            auctionState?.status === 'draft') && (
+          {canManage &&
+            (auctionState?.status === 'not_started' ||
+              auctionState?.status === 'draft') && (
             <button
               type="button"
               onClick={handleStartAuction}
@@ -362,8 +366,9 @@ export const Auction: React.FC = () => {
             </button>
           )}
 
-          {(auctionState?.status === 'live' ||
-            auctionState?.status === 'paused') && (
+          {canManage &&
+            (auctionState?.status === 'live' ||
+              auctionState?.status === 'paused') && (
             <button
               type="button"
               onClick={handleCloseAuction}
@@ -375,14 +380,16 @@ export const Auction: React.FC = () => {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setIsConfigOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-card text-foreground hover:bg-muted transition-colors cursor-pointer"
-          >
-            <Settings className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>Configure / Lots</span>
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setIsConfigOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-card text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              <Settings className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Configure / Lots</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -396,15 +403,17 @@ export const Auction: React.FC = () => {
             <span>Refresh</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleResetDemo}
-            disabled={isSubmitting || isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>Reset Demo</span>
-          </button>
+          {showDemoReset && (
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              disabled={isSubmitting || isLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Reset Demo</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -432,26 +441,30 @@ export const Auction: React.FC = () => {
         <>
           {/* 4. Live Block Spotlight & Director Controls */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7">
+            <div className={canManage ? 'lg:col-span-7' : 'lg:col-span-12'}>
               <CurrentLotCard
                 lot={auctionState.active_lot}
                 auctionStatus={auctionState.status}
                 timerSeconds={timerSeconds}
               />
             </div>
-            <div className="lg:col-span-5">
-              <AuctionControlPanel
-                activeLot={auctionState.active_lot}
-                teams={auctionState.teams}
-                status={auctionState.status}
-                isSubmitting={isSubmitting}
-                timerRunning={auctionState.status === 'live' && timerSeconds > 0}
-                onAdvance={handleAdvanceLot}
-                onTogglePause={handleTogglePause}
-                onPlaceBid={handlePlaceBid}
-                onReset={handleResetDemo}
-              />
-            </div>
+            {canManage && (
+              <div className="lg:col-span-5">
+                <AuctionControlPanel
+                  key={selectedEventId}
+                  activeLot={auctionState.active_lot}
+                  teams={auctionState.teams}
+                  status={auctionState.status}
+                  minIncrement={minBidIncrement}
+                  isSubmitting={isSubmitting}
+                  timerRunning={auctionState.status === 'live' && timerSeconds > 0}
+                  onAdvance={handleAdvanceLot}
+                  onTogglePause={handleTogglePause}
+                  onPlaceBid={handlePlaceBid}
+                  onReset={showDemoReset ? handleResetDemo : undefined}
+                />
+              </div>
+            )}
           </div>
 
           {/* 5. Franchise Squads & Purse Balances */}

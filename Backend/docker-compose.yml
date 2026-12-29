@@ -425,6 +425,9 @@ services:
       WHATSAPP_API_BASE: ${WHATSAPP_API_BASE:-https://graph.facebook.com}
       WHATSAPP_GROUP_MAP: ${WHATSAPP_GROUP_MAP:-}
       WHATSAPP_RATE_LIMIT_PER_HOUR: ${WHATSAPP_RATE_LIMIT_PER_HOUR:-1}
+      # Mobile lock-screen push via Expo Push Service (FCM / APNs).
+      EXPO_PUSH_ENABLED: ${EXPO_PUSH_ENABLED:-true}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
     depends_on:
       mongodb: { condition: service_healthy }
       redis: { condition: service_healthy }

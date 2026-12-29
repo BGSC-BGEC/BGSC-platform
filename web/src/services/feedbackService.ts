@@ -93,7 +93,7 @@ export async function getInbox(
     return list
   } catch (error) {
     console.warn('[feedbackService] Fetch inbox failed:', error)
-    return isMock ? applyMockFilters() : []
+    throw error
   }
 }
 

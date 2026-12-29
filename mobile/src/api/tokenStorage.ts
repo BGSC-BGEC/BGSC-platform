@@ -34,6 +34,9 @@ async function write(key: string, value: string | null): Promise<void> {
 
 // In-memory copy so every request does not hit the keychain.
 let cache: StoredTokens | null = null;
+// Remember whether the active session opted into persistence ("Keep me logged in"), so token
+// rotation during refresh does not re-persist tokens to SecureStore when turned off (F-11).
+let persistSession = true;
 
 export const tokenStorage = {
   async get(): Promise<StoredTokens> {
@@ -42,10 +45,11 @@ export const tokenStorage = {
     return cache;
   },
 
-  async set(accessToken: string, refreshToken: string, persist = true): Promise<void> {
+  async set(accessToken: string, refreshToken: string, persist?: boolean): Promise<void> {
+    if (typeof persist === 'boolean') persistSession = persist;
     cache = { accessToken, refreshToken };
     // Not kept: drop anything persisted by an earlier "keep signed in" session, then stay in memory only.
-    if (!persist) {
+    if (!persistSession) {
       await Promise.all([write(ACCESS_KEY, null), write(REFRESH_KEY, null)]);
       return;
     }
@@ -54,6 +58,7 @@ export const tokenStorage = {
 
   async clear(): Promise<void> {
     cache = { accessToken: null, refreshToken: null };
+    persistSession = true;
     await Promise.all([write(ACCESS_KEY, null), write(REFRESH_KEY, null)]);
   },
 };

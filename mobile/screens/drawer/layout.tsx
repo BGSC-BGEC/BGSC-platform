@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
+import * as ExpoNotifications from 'expo-notifications';
 import { createDrawerNavigator } from '@react-navigation/drawer';
-import { NavigationContainer, getStateFromPath } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef, getStateFromPath } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import BottomTabsLayout from './bottom-tabs-layout';
@@ -13,6 +14,7 @@ import Feedback from './feedback';
 import Profile from './profile';
 import { useAuth } from '../../store/auth';
 import { isGoogleCallbackUrl } from '../../src/repositories/AuthRepository';
+import { notificationTarget } from '../../src/utils/account';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { DrawerContent } from '../../src/navigation/DrawerContent';
 import { configureDrawerGesture } from '../../src/navigation/drawerGesture';
@@ -210,14 +212,57 @@ function useGoogleCallbackLinks(enabled: boolean) {
   }, [enabled]);
 }
 
+const navigationRef = createNavigationContainerRef<Record<string, object | undefined>>();
+
+/**
+ * Route taps on OS push notifications (backgrounded or cold-started) to the matching screen (F-10).
+ */
+function usePushNotificationRouting(ready: boolean) {
+  const handledIds = React.useRef<Set<string>>(new Set());
+
+  React.useEffect(() => {
+    if (!ready || Platform.OS === 'web') return undefined;
+
+    const routeResponse = (response: ExpoNotifications.NotificationResponse | null | undefined) => {
+      if (!response) return;
+      const id = response.notification?.request?.identifier;
+      if (id && handledIds.current.has(id)) return;
+      const rawData = response.notification?.request?.content?.data;
+      if (!rawData || typeof rawData !== 'object') return;
+      const target = notificationTarget(rawData as Record<string, unknown>);
+      if (id) handledIds.current.add(id);
+
+      const dispatch = (attemptsLeft: number) => {
+        if (navigationRef.isReady()) {
+          (navigationRef.navigate as (name: string, params?: Record<string, string>) => void)(
+            target.route,
+            target.params
+          );
+          return;
+        }
+        if (attemptsLeft > 0) setTimeout(() => dispatch(attemptsLeft - 1), 150);
+      };
+      dispatch(10);
+    };
+
+    void ExpoNotifications.getLastNotificationResponseAsync()
+      .then(routeResponse)
+      .catch(() => undefined);
+
+    const sub = ExpoNotifications.addNotificationResponseReceivedListener(routeResponse);
+    return () => sub.remove();
+  }, [ready]);
+}
+
 function DrawerLayout() {
   const { isLoggedIn, isBootstrapping, onboarding } = useAuth();
   useGoogleCallbackLinks(!isBootstrapping);
+  usePushNotificationRouting(isLoggedIn && !isBootstrapping && !onboarding);
 
   if (isBootstrapping) return <SplashScreen />;
 
   return (
-    <NavigationContainer linking={linking}>
+    <NavigationContainer ref={navigationRef} linking={linking}>
       {!isLoggedIn ? (
         <AuthStack />
       ) : onboarding ? (

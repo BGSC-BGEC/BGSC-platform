@@ -14,6 +14,7 @@ import {
     User,
     UserStatus,
     config,
+    escapeRegex,
     publish,
     recordAudit,
     roleRank,
@@ -247,6 +248,10 @@ export async function getTicket(
 export async function listMine(userId: string, input: ListTicketsInput): Promise<ListResult> {
     const conditions: Record<string, unknown>[] = [{ 'reporter.user_id': userId }];
     if (input.status) conditions.push({ status: input.status });
+    if (input.search) {
+        const rx = new RegExp(escapeRegex(input.search), 'i');
+        conditions.push({ $or: [{ ticket_no: rx }, { subject: rx }, { description: rx }] });
+    }
     if (input.cursor) conditions.push(keysetFilter(input.cursor));
 
     const rows = await FeedbackTicket.find(allOf(conditions))
@@ -266,6 +271,18 @@ export async function listInbox(input: ListTicketsInput): Promise<ListResult> {
     if (input.severity) conditions.push({ severity: input.severity });
     if (input.kind) conditions.push({ kind: input.kind });
     if (input.event_id) conditions.push({ event_id: input.event_id });
+    if (input.search) {
+        const rx = new RegExp(escapeRegex(input.search), 'i');
+        conditions.push({
+            $or: [
+                { ticket_no: rx },
+                { subject: rx },
+                { description: rx },
+                { 'reporter.display_name': rx },
+                { contact_email: rx },
+            ],
+        });
+    }
     if (input.cursor) conditions.push(keysetFilter(input.cursor));
 
     const query = conditions.length > 0 ? allOf(conditions) : {};

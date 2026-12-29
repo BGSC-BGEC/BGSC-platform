@@ -1,4 +1,6 @@
 import { apiClient } from './apiClient'
+import { can } from './permissions'
+import { useAuthStore } from '../stores/authStore'
 import type {
   Announcement,
   AnnouncementCategory,
@@ -181,8 +183,12 @@ export async function getAnnouncements(
     return result
   }
 
-  const statuses =
-    filters?.status && filters.status !== 'all'
+  // Non-core viewers (e.g. `member`) are pinned to `published` by the backend; sweeping all 4
+  // statuses would return the published feed 4x and collide React keys (F-05).
+  const isStaff = can(useAuthStore.getState().user?.role, 'announcements.create')
+  const statuses: AnnouncementStatus[] = !isStaff
+    ? ['published']
+    : filters?.status && filters.status !== 'all'
       ? [filters.status as AnnouncementStatus]
       : ALL_STATUSES
   const lists = await Promise.all(statuses.map(fetchAllWithStatus))

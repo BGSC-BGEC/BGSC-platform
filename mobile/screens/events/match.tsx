@@ -29,6 +29,24 @@ export default function MatchScreen() {
   const next = useAsyncResource(() => bracketsRepository.match(match.data!.advances_to!.match_id), [match.data?.advances_to?.match_id], { enabled: !!match.data?.advances_to?.match_id });
   useEffect(() => navigation.addListener('focus', () => { void match.reload(); }), [navigation, match.reload]);
   const m = match.data;
+  const isLiveMatch = m?.status === 'scheduled' || m?.status === 'ongoing';
+  useEffect(() => {
+    if (!isLiveMatch) return;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer) return;
+      timer = setInterval(() => { void match.reload(); }, 10_000);
+    };
+    const stop = () => {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+    };
+    if (navigation.isFocused()) start();
+    const unsubFocus = navigation.addListener('focus', start);
+    const unsubBlur = navigation.addListener('blur', stop);
+    return () => { stop(); unsubFocus(); unsubBlur(); };
+  }, [navigation, isLiveMatch, match.reload]);
   const opponentSlot = m?.advances_to?.slot === 'a' ? 'b' : 'a';
   const opponent = next.data?.[opponentSlot];
   const winner = m?.winner === 'a' ? m.a : m?.winner === 'b' ? m.b : null;

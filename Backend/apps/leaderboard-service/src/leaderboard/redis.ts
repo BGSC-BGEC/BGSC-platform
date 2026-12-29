@@ -152,6 +152,38 @@ export async function getCachedGlobalLeaderboard(
 }
 
 /**
+ * Read one user's 1-indexed global rank and score from the cached Redis ZSET.
+ * Returns null on cache miss (empty ZSET or Redis down), or `{ rank, points, total }` on hit
+ * (with `rank: null, points: 0` when the board is cached and the user has no points in it).
+ */
+export async function getCachedGlobalRank(
+    period: string,
+    domain: string,
+    source: string,
+    userId: string
+): Promise<{ rank: number | null; points: number; total: number } | null> {
+    const redis = await getRedisClient();
+    if (!redis) return null;
+
+    const zKey = `lb:global:${period}:${domain}:${source}`;
+    try {
+        const total = await redis.zcard(zKey);
+        if (total === 0) return null;
+
+        const [zeroRank, rawScore] = await Promise.all([
+            redis.zrevrank(zKey, userId),
+            redis.zscore(zKey, userId),
+        ]);
+        if (zeroRank === null || rawScore === null) {
+            return { rank: null, points: 0, total };
+        }
+        return { rank: zeroRank + 1, points: Number(rawScore), total };
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Enforce investment rate limit: max 5 investments per user per event per hour (Spec §5.6).
  */
 export async function checkInvestmentRateLimit(userId: string, eventId: string): Promise<void> {

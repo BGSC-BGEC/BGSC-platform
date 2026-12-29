@@ -1,0 +1,67 @@
+{
+  "started_at": "2026-12-29T06:56:27+05:30",
+  "model": "deepseek-v4.1-flash-free",
+  "provider": "100milionseek.top",
+  "reasoning": "max",
+  "current_stage": "completed",
+  "results": {
+    "01_scope_analyst": {
+      "name": "01_scope_analyst",
+      "ok": true,
+      "skipped": true,
+      "bytes": 71920,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/01_mvp_scope_and_questions.md"
+    },
+    "02_design_verifier": {
+      "name": "02_design_verifier",
+      "ok": true,
+      "skipped": true,
+      "bytes": 67933,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/02_verified_design_matrix.md"
+    },
+    "03a_backend_auditor": {
+      "name": "03a_backend_auditor",
+      "ok": true,
+      "skipped": true,
+      "bytes": 13863,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03a_backend_audit_and_edge_cases.md"
+    },
+    "03b_web_auditor": {
+      "name": "03b_web_auditor",
+      "ok": true,
+      "skipped": true,
+      "bytes": 26874,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03b_web_frontend_audit_and_edge_cases.md"
+    },
+    "03c_mobile_auditor": {
+      "name": "03c_mobile_auditor",
+      "ok": true,
+      "skipped": true,
+      "bytes": 20221,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03c_mobile_frontend_audit_and_edge_cases.md"
+    },
+    "04_contract_cross_verifier": {
+      "name": "04_contract_cross_verifier",
+      "ok": true,
+      "skipped": true,
+      "bytes": 27894,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/04_cross_layer_contract_verification.md"
+    },
+    "05c_e2e_edge": {
+      "name": "05c_e2e_edge",
+      "ok": true,
+      "seconds": 1407.7,
+      "bytes": 18649,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/05c_e2e_operational_edge_cases.md"
+    },
+    "06_final_synthesizer": {
+      "name": "06_final_synthesizer",
+      "ok": true,
+      "seconds": 2363.5,
+      "bytes": 37114,
+      "file": "/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/FINAL_MVP_DESIGN_AUDIT.md"
+    }
+  },
+  "updated_at": "2026-12-29T07:59:24+05:30",
+  "completed_at": "2026-12-29T07:59:24+05:30"
+}

@@ -1,5 +1,5 @@
 import { Router, raw } from 'express';
-import { requireAuth, optionalAuth, requireActiveUser, requireRole, validate, UserRole } from '@bgsc/shared';
+import { requireAuth, optionalAuth, requireActiveUser, validate, UserRole } from '@bgsc/shared';
 import * as ctrl from './media.controller';
 import {
     AlbumRefParams,
@@ -50,7 +50,7 @@ mediaRoutes.get('/albums/:id', optionalAuth, validate({ params: AlbumRefParams }
 mediaRoutes.get(
     '/moderation/pending',
     requireAuth,
-    requireRole(UserRole.CORE),
+    requireActiveUser(UserRole.CORE),
     validate({ query: PageQuerySchema }),
     ctrl.listPendingModeration
 );

@@ -1,4 +1,11 @@
-import { ANNOUNCEMENT_CATEGORY, AnnouncementCategory, config } from '@bgsc/shared';
+import {
+    ANNOUNCEMENT_CATEGORY,
+    AnnouncementCategory,
+    IWhatsAppConfig,
+    WhatsAppConfig,
+    config,
+    recordAudit,
+} from '@bgsc/shared';
 
 /**
  * WhatsApp Business (Cloud) API provider (Spec §9.4).
@@ -51,6 +58,142 @@ export function isConfigured(): boolean {
     return Boolean(config.whatsapp.accessToken && config.whatsapp.phoneNumberId);
 }
 
+const CONFIG_CACHE_MS = 5_000;
+let cachedDbConfig: { doc: IWhatsAppConfig | null; fetchedAt: number } | null = null;
+
+export function invalidateWhatsAppConfigCache(): void {
+    cachedDbConfig = null;
+}
+
+async function loadDbConfig(): Promise<IWhatsAppConfig | null> {
+    const now = Date.now();
+    if (cachedDbConfig && now - cachedDbConfig.fetchedAt < CONFIG_CACHE_MS) {
+        return cachedDbConfig.doc;
+    }
+    try {
+        const doc = await WhatsAppConfig.findById('default').lean<IWhatsAppConfig>();
+        cachedDbConfig = { doc: doc ?? null, fetchedAt: now };
+        return cachedDbConfig.doc;
+    } catch {
+        // Fallback cleanly to env-only when DB isn't ready (e.g. unit selfchecks without Mongo).
+        return null;
+    }
+}
+
+export interface EffectiveWhatsAppConfig {
+    phoneNumberId: string;
+    defaultDestination: string | null;
+    categoryDestinations: Record<string, string>;
+    templateName: string;
+    templateLang: string;
+}
+
+export async function getEffectiveConfig(): Promise<EffectiveWhatsAppConfig> {
+    const db = await loadDbConfig();
+    const mergedMap: Record<string, string> = { ...config.whatsapp.groupMap };
+    if (db?.category_destinations && typeof db.category_destinations === 'object') {
+        for (const [k, v] of Object.entries(db.category_destinations)) {
+            if (typeof v === 'string' && v.trim()) mergedMap[k] = v.trim();
+        }
+    }
+    return {
+        phoneNumberId: (db?.phone_number_id || config.whatsapp.phoneNumberId || '').trim(),
+        defaultDestination: db?.default_destination?.trim() || null,
+        categoryDestinations: mergedMap,
+        templateName: (db?.template_name || config.whatsapp.templateName || '').trim(),
+        templateLang: (db?.template_lang || config.whatsapp.templateLang || 'en').trim() || 'en',
+    };
+}
+
+export async function isWhatsAppConfigured(): Promise<boolean> {
+    const eff = await getEffectiveConfig();
+    return Boolean(config.whatsapp.accessToken && eff.phoneNumberId);
+}
+
+/** Coordinator+ safe view (never exposes WHATSAPP_ACCESS_TOKEN). */
+export async function getWhatsAppConfigView() {
+    const db = await loadDbConfig();
+    const eff = await getEffectiveConfig();
+    return {
+        configured: Boolean(config.whatsapp.accessToken && eff.phoneNumberId),
+        has_access_token: Boolean(config.whatsapp.accessToken),
+        phone_number_id: db?.phone_number_id ?? null,
+        effective_phone_number_id: eff.phoneNumberId || null,
+        default_destination: db?.default_destination ?? null,
+        category_destinations: eff.categoryDestinations,
+        template_name: db?.template_name ?? null,
+        effective_template_name: eff.templateName || null,
+        template_lang: db?.template_lang ?? eff.templateLang,
+        updated_by: db?.updated_by ?? null,
+        updated_at: db?.updated_at ?? null,
+    };
+}
+
+export interface UpdateWhatsAppConfigInput {
+    default_destination?: string | null;
+    category_destinations?: Record<string, string>;
+    phone_number_id?: string | null;
+    template_name?: string | null;
+    template_lang?: string | null;
+}
+
+export async function updateWhatsAppConfig(
+    input: UpdateWhatsAppConfigInput,
+    actorId: string,
+    ip: string | null = null
+) {
+    const set: Record<string, unknown> = { updated_by: actorId };
+    if (input.default_destination !== undefined) {
+        set.default_destination = input.default_destination?.trim() || null;
+    }
+    if (input.phone_number_id !== undefined) {
+        set.phone_number_id = input.phone_number_id?.trim() || null;
+    }
+    if (input.template_name !== undefined) {
+        set.template_name = input.template_name?.trim() || null;
+    }
+    if (input.template_lang !== undefined) {
+        set.template_lang = input.template_lang?.trim() || null;
+    }
+    if (input.category_destinations !== undefined) {
+        const cleaned: Record<string, string> = {};
+        const known = new Set<string>(ANNOUNCEMENT_CATEGORY);
+        for (const [k, v] of Object.entries(input.category_destinations)) {
+            if (known.has(k) && typeof v === 'string' && v.trim()) {
+                cleaned[k] = v.trim();
+            }
+        }
+        set.category_destinations = cleaned;
+    }
+
+    await WhatsAppConfig.findOneAndUpdate(
+        { _id: 'default' },
+        { $set: set },
+        { upsert: true, returnDocument: 'after' }
+    );
+    invalidateWhatsAppConfigCache();
+
+    await recordAudit({
+        actor_id: actorId,
+        action: 'whatsapp.config_updated',
+        target_type: 'whatsapp_config',
+        target_id: 'default',
+        new_value: {
+            has_default_destination: Boolean(set.default_destination),
+            category_count:
+                set.category_destinations && typeof set.category_destinations === 'object'
+                    ? Object.keys(set.category_destinations as Record<string, string>).length
+                    : undefined,
+            has_phone_number_id_override:
+                set.phone_number_id !== undefined ? Boolean(set.phone_number_id) : undefined,
+            template_name: set.template_name,
+        },
+        ip,
+    });
+
+    return getWhatsAppConfigView();
+}
+
 /**
  * Say what this deployment can actually do, once, at boot.
  *
@@ -64,8 +207,8 @@ export function reportConfiguration(): void {
     const tag = '[notification-service]';
     if (!isConfigured()) {
         console.log(
-            `${tag} WhatsApp and push delivery are DEFERRED post-MVP and not configured; every ` +
-                `broadcast resolves 'skipped' and the in-app card is the delivery.`
+            `${tag} WhatsApp env credentials not fully set (accessToken/phoneNumberId); ` +
+                `coordinator DB overrides may still provide phoneNumberId if WHATSAPP_ACCESS_TOKEN is set.`
         );
         return;
     }
@@ -75,8 +218,9 @@ export function reportConfiguration(): void {
     const unknown = mapped.filter((c) => !known.has(c));
 
     console.log(
-        `${tag} WhatsApp configured: ${mapped.length - unknown.length} category destinations, ` +
-            `${config.whatsapp.ratePerHour}/hour per tag.`
+        `${tag} WhatsApp configured: ${mapped.length - unknown.length} env category destinations, ` +
+            `${config.whatsapp.ratePerHour}/hour per tag` +
+            `${config.whatsapp.templateName ? `, template=${config.whatsapp.templateName}` : ' (free-form text)'}.`
     );
     if (unknown.length > 0) {
         console.error(
@@ -86,21 +230,28 @@ export function reportConfiguration(): void {
     }
 }
 
-/** The destination a category broadcasts to, or null when the deployment has not mapped it. */
+/** Sync env-only destination lookup (kept for backwards compatibility / tests). */
 export function destinationFor(category: AnnouncementCategory): string | null {
     return config.whatsapp.groupMap[category] ?? null;
 }
 
-/**
- * Send one text message. Resolves with the provider's message id; throws `ProviderError` on
- * anything else.
- *
- * The error message is built from the status and a clipped body. Meta echoes the destination and
- * request metadata in its error payloads, so the clip is a privacy measure as much as a length one
- * — and the Authorization header is never part of what is read back.
- */
-export async function sendText(to: string, body: string): Promise<string> {
-    const url = `${config.whatsapp.apiBase}/${config.whatsapp.apiVersion}/${config.whatsapp.phoneNumberId}/messages`;
+/** Runtime destination lookup: DB category override -> DB default destination -> env map. */
+export async function resolveDestination(category: AnnouncementCategory): Promise<string | null> {
+    const eff = await getEffectiveConfig();
+    return eff.categoryDestinations[category] ?? eff.defaultDestination ?? null;
+}
+
+/** Meta template parameters forbid newlines/tabs and >4 consecutive spaces. */
+function cleanTemplateParam(value: string, maxLen: number): string {
+    return value
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/ {5,}/g, '    ')
+        .trim()
+        .slice(0, maxLen) || '-';
+}
+
+async function postMessage(phoneNumberId: string, to: string, payload: Record<string, unknown>): Promise<string> {
+    const url = `${config.whatsapp.apiBase}/${config.whatsapp.apiVersion}/${phoneNumberId}/messages`;
 
     let res: Response;
     try {
@@ -110,15 +261,7 @@ export async function sendText(to: string, body: string): Promise<string> {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${config.whatsapp.accessToken}`,
             },
-            body: JSON.stringify({
-                messaging_product: 'whatsapp',
-                recipient_type: 'individual',
-                to,
-                type: 'text',
-                // The API auto-links URLs when previews are on, which turns an announcement body
-                // into a link card. Off, so what we send is what was written.
-                text: { preview_url: false, body },
-            }),
+            body: JSON.stringify(payload),
             signal: AbortSignal.timeout(TIMEOUT_MS),
         });
     } catch (err) {
@@ -156,4 +299,55 @@ export async function sendText(to: string, body: string): Promise<string> {
     } catch {
         return 'unknown';
     }
+}
+
+/**
+ * Send one free-form text message (24h customer-service window). Kept for backwards compatibility.
+ */
+export async function sendText(to: string, body: string, phoneNumberIdOverride?: string): Promise<string> {
+    const phoneNumberId = phoneNumberIdOverride || config.whatsapp.phoneNumberId;
+    return postMessage(phoneNumberId, to, {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        type: 'text',
+        // The API auto-links URLs when previews are on, which turns an announcement body
+        // into a link card. Off, so what we send is what was written.
+        text: { preview_url: false, body },
+    });
+}
+
+/**
+ * Send an announcement using an approved Meta Utility Template when configured (works outside
+ * Meta's 24-hour customer-service window — F-14), falling back to free-form text otherwise.
+ */
+export async function sendAnnouncement(
+    to: string,
+    renderedText: string,
+    vars: { title: string; body: string; author: string }
+): Promise<string> {
+    const eff = await getEffectiveConfig();
+    if (eff.templateName) {
+        return postMessage(eff.phoneNumberId, to, {
+            messaging_product: 'whatsapp',
+            recipient_type: 'individual',
+            to,
+            type: 'template',
+            template: {
+                name: eff.templateName,
+                language: { code: eff.templateLang },
+                components: [
+                    {
+                        type: 'body',
+                        parameters: [
+                            { type: 'text', text: cleanTemplateParam(vars.title, 140) },
+                            { type: 'text', text: cleanTemplateParam(vars.body, 850) },
+                            { type: 'text', text: cleanTemplateParam(vars.author, 80) },
+                        ],
+                    },
+                ],
+            },
+        });
+    }
+    return sendText(to, renderedText, eff.phoneNumberId);
 }

@@ -19,31 +19,36 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useSidebarStore } from '../../stores/sidebarStore'
+import { can, type Permission } from '../../services/permissions'
+import { useAuthStore } from '../../stores/authStore'
 
 interface NavItem {
   path: string
   label: string
   icon: LucideIcon
+  permission?: Permission
 }
 
 const NAV_ITEMS: NavItem[] = [
   { path: '/dashboard',     label: 'Dashboard',         icon: LayoutDashboard },
   { path: '/events',        label: 'Events',             icon: Calendar },
   { path: '/announcements', label: 'Announcements',      icon: Megaphone },
-  { path: '/users',         label: 'Users Directory',    icon: Users },
+  { path: '/users',         label: 'Users Directory',    icon: Users,             permission: 'users.view' },
   { path: '/tournaments',   label: 'Tournaments',        icon: Trophy },
   { path: '/auction',       label: 'Auctions',           icon: Gavel },
   { path: '/media',         label: 'Media Library',      icon: Image },
   { path: '/leaderboard',   label: 'Leaderboards',       icon: Award },
-  { path: '/points-rules',  label: 'Points Rules',       icon: SlidersHorizontal },
+  { path: '/points-rules',  label: 'Points Rules',       icon: SlidersHorizontal, permission: 'points.rules.view' },
   { path: '/challenges',    label: 'Challenges',         icon: Target },
   { path: '/hall-of-fame',  label: 'Hall of Fame',       icon: Crown },
-  { path: '/feedback',      label: 'Feedback & Support', icon: MessageSquare },
+  { path: '/feedback',      label: 'Feedback & Support', icon: MessageSquare,     permission: 'feedback.view' },
 ]
 
 export const Sidebar: React.FC = () => {
   const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen } = useSidebarStore()
+  const role = useAuthStore((s) => s.user?.role)
   const location = useLocation()
+  const visibleNavItems = NAV_ITEMS.filter((item) => !item.permission || can(role, item.permission))
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -114,7 +119,7 @@ export const Sidebar: React.FC = () => {
 
         {/* ── Navigation Items ────────────────────────────────────── */}
         <nav className="flex-1 p-2 space-y-1 overflow-y-auto overflow-x-hidden">
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon
             return (
               <NavLink

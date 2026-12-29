@@ -318,7 +318,7 @@ export default function Profile() {
                             caption={`Registered ${formatDate(reg.submitted_at || reg.created_at)}`}
                             trailing={<Badge label={statusPill.label} variant={statusPill.variant} />}
                             last={i === list.length - 1}
-                            onPress={eventId ? () => navigation.navigate('EventDetails', { ref: eventId }) : undefined}
+                            onPress={eventId ? () => navigation.navigate('EventDetails', { eventId }) : undefined}
                           />
                         );
                       })}

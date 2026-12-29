@@ -656,7 +656,13 @@ export class AuthService {
   static async resendVerification(email: string): Promise<void> {
     const pending = await this.reissuePendingCode(email.toLowerCase());
     if (pending) {
-      if (pending.code) await MailerService.sendVerificationEmail(pending.id, pending.email, pending.code);
+      if (pending.code) {
+        try {
+          await MailerService.sendVerificationEmail(pending.id, pending.email, pending.code);
+        } catch (err) {
+          console.error(`[auth-service] verification email failed for pending ${pending.id}:`, err);
+        }
+      }
       return;
     }
 
@@ -666,7 +672,13 @@ export class AuthService {
     }
 
     const code = await this.issueMailCode(user._id, 'verify');
-    if (code) await MailerService.sendVerificationEmail(user._id, user.email, code);
+    if (code) {
+      try {
+        await MailerService.sendVerificationEmail(user._id, user.email, code);
+      } catch (err) {
+        console.error(`[auth-service] verification email failed for user ${user._id}:`, err);
+      }
+    }
   }
 
   /**
@@ -679,7 +691,13 @@ export class AuthService {
     }
 
     const code = await this.issueMailCode(user._id, 'reset');
-    if (code) await MailerService.sendPasswordResetEmail(user._id, user.email, code);
+    if (code) {
+      try {
+        await MailerService.sendPasswordResetEmail(user._id, user.email, code);
+      } catch (err) {
+        console.error(`[auth-service] password reset email failed for user ${user._id}:`, err);
+      }
+    }
   }
 
   /**
@@ -1207,8 +1225,9 @@ export class AuthService {
     userId: string,
     phoneNumber: string
   ): Promise<{ message: string; expires_in: number }> {
-    if (config.nodeEnv === 'production') {
-      // No SMS provider wired yet: fail loudly instead of storing a code nobody can receive.
+    const apiKey = config.sms.twoFactorApiKey;
+    if (config.nodeEnv === 'production' && !apiKey) {
+      // No SMS provider configured: fail loudly instead of storing a code nobody can receive.
       throw new ServiceError(503, 'sms_not_configured');
     }
 
@@ -1241,10 +1260,43 @@ export class AuthService {
       }
     }
 
-    console.log('----------------------------------------------------');
-    console.log(`📱 [DEV SMS/WhatsApp OTP] To: ${phoneNumber}`);
-    console.log(`Your BGSC verification OTP is: ${otp} (valid for 5 mins)`);
-    console.log('----------------------------------------------------');
+    if (apiKey) {
+      // 2Factor.in SMS OTP API: normalise Indian 10-digit numbers to 91XXXXXXXXXX (or keep E.164 digits).
+      const digits = phoneNumber.replace(/\D/g, '');
+      const target = digits.length === 10 ? `91${digits}` : digits;
+      const tpl = config.sms.twoFactorTemplate
+        ? `/${encodeURIComponent(config.sms.twoFactorTemplate)}`
+        : '';
+      const url = `${config.sms.apiBase}/${encodeURIComponent(apiKey)}/SMS/${encodeURIComponent(target)}/${encodeURIComponent(otp)}${tpl}`;
+
+      let res: Response;
+      try {
+        res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(8_000) });
+      } catch (err) {
+        console.error(`[auth-service] 2Factor SMS unreachable for user ${userId}:`, (err as Error).message);
+        throw new ServiceError(502, 'sms_delivery_failed');
+      }
+      const body = await res.text().catch(() => '');
+      let ok = res.ok;
+      if (ok) {
+        try {
+          const parsed = JSON.parse(body) as { Status?: string };
+          if (parsed.Status && parsed.Status.toLowerCase() !== 'success') ok = false;
+        } catch {
+          // Non-JSON 2xx accepted
+        }
+      }
+      if (!ok) {
+        console.error(`[auth-service] 2Factor SMS failed (${res.status}) for user ${userId}`);
+        throw new ServiceError(502, 'sms_delivery_failed');
+      }
+      console.log(`[auth-service] 2Factor SMS OTP dispatched for user ${userId}`);
+    } else {
+      console.log('----------------------------------------------------');
+      console.log(`📱 [DEV SMS/WhatsApp OTP] To: ${phoneNumber}`);
+      console.log(`Your BGSC verification OTP is: ${otp} (valid for 5 mins)`);
+      console.log('----------------------------------------------------');
+    }
 
     return {
       message: 'otp_sent',

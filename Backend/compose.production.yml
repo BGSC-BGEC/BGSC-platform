@@ -54,7 +54,7 @@ services:
     environment:
       NODE_ENV: production
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
-    mem_limit: 200m
+    mem_limit: 320m
     logging: *logging
 
   auth-service:
@@ -68,10 +68,12 @@ services:
 
   registration-service:
     <<: *backend
+    mem_limit: 320m
     environment: *app-env
 
   event-service:
     <<: *backend
+    mem_limit: 320m
     environment: *app-env
 
   announcement-service:
@@ -92,12 +94,15 @@ services:
 
   media-service:
     <<: *backend
-    mem_limit: 256m
+    mem_limit: 512m
     environment: *app-env
 
   notification-service:
     <<: *backend
-    environment: *app-env
+    environment:
+      <<: *app-env
+      EXPO_PUSH_ENABLED: ${EXPO_PUSH_ENABLED:-true}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
 
   feedback-service:
     <<: *backend

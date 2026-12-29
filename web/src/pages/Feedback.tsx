@@ -21,8 +21,10 @@ import { feedbackService } from '../services/feedbackService'
 import { FeedbackTable } from '../components/feedback/FeedbackTable'
 import { TicketDetailModal } from '../components/feedback/TicketDetailModal'
 import { PageError } from '../components/ui/page-error'
+import { useCan } from '../services/permissions'
 
 export const Feedback: React.FC = () => {
+  const canViewFeedback = useCan('feedback.view')
   const [allTickets, setAllTickets] = useState<FeedbackTicket[]>([])
   const [tickets, setTickets] = useState<FeedbackTicket[]>([])
   const [selectedTicket, setSelectedTicket] = useState<FeedbackTicket | null>(null)
@@ -41,6 +43,10 @@ export const Feedback: React.FC = () => {
 
   // Load tickets on mount & whenever filters change
   useEffect(() => {
+    if (!canViewFeedback) {
+      setIsLoading(false)
+      return
+    }
     let ignore = false
 
     Promise.all([
@@ -73,7 +79,7 @@ export const Feedback: React.FC = () => {
     return () => {
       ignore = true
     }
-  }, [statusFilter, categoryFilter, severityFilter, kindFilter, searchTerm])
+  }, [canViewFeedback, statusFilter, categoryFilter, severityFilter, kindFilter, searchTerm])
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true)
@@ -177,6 +183,17 @@ export const Feedback: React.FC = () => {
   const handleResetDemo = async () => {
     feedbackService.resetMockTickets()
     await handleRefresh()
+  }
+
+  if (!canViewFeedback) {
+    return (
+      <div className="max-w-3xl mx-auto p-8 text-center border border-border rounded-2xl bg-card space-y-2">
+        <h2 className="text-base font-bold text-foreground">Core Access Required</h2>
+        <p className="text-sm text-muted-foreground">
+          The staff feedback inbox is restricted to Core members, Coordinators, and Founders.
+        </p>
+      </div>
+    )
   }
 
   return (

@@ -40,6 +40,7 @@ export const ListMediaQuerySchema = z.object({
     media_type: z.enum(MEDIA_TYPES).optional(),
     status: z.enum(MEDIA_STATUSES).optional(),
     album_id: Uuid.optional(),
+    search: z.string().trim().max(100).optional(),
     page: Page,
     limit: Limit,
 });

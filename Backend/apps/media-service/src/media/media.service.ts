@@ -10,6 +10,7 @@ import {
     MediaLike,
     ServiceError,
     UserRole,
+    escapeRegex,
     isEventAdmin,
     publish,
     rankOf,
@@ -298,6 +299,10 @@ export class MediaService {
         }
         if (query.media_type) filter.media_type = query.media_type;
         if (query.tag) filter.tags = query.tag;
+        if (query.search) {
+            const rx = new RegExp(escapeRegex(query.search), 'i');
+            filter.$or = [{ caption: rx }, { tags: rx }, { 'uploader.display_name': rx }];
+        }
 
         if (query.mine) {
             if (!viewer) throw new ServiceError(401, 'unauthorized');

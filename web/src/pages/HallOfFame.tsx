@@ -14,6 +14,7 @@ const SOURCE_LABEL: Record<HallOfFameEntry['source']['type'], string> = {
 }
 
 export const HallOfFame: React.FC = () => {
+  const canManage = useCan('hallOfFame.manage')
   const canDelete = useCan('hallOfFame.delete')
 
   const [entries, setEntries] = useState<HallOfFameEntry[]>([])
@@ -106,14 +107,16 @@ export const HallOfFame: React.FC = () => {
             Celebrate championship winners, endurance legends, and historic club milestones.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold border border-foreground/70 bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          Induct Honoree
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold border border-foreground/70 bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            Induct Honoree
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -215,21 +218,25 @@ export const HallOfFame: React.FC = () => {
                   Domain: {entry.achievement.domain || '—'}
                 </span>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleFeatured(entry)}
-                    className="px-2.5 py-1 text-xs font-bold border border-border hover:border-primary/50 rounded cursor-pointer"
-                  >
-                    {entry.featured ? 'Unfeature' : 'Feature'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(entry)}
-                    className="p-1.5 text-muted-foreground hover:text-foreground border border-border rounded cursor-pointer"
-                    title="Edit entry"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
+                  {canManage && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFeatured(entry)}
+                        className="px-2.5 py-1 text-xs font-bold border border-border hover:border-primary/50 rounded cursor-pointer"
+                      >
+                        {entry.featured ? 'Unfeature' : 'Feature'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(entry)}
+                        className="p-1.5 text-muted-foreground hover:text-foreground border border-border rounded cursor-pointer"
+                        title="Edit entry"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
                   {canDelete && (
                     <button
                       type="button"

@@ -6,8 +6,10 @@ import { EventTable } from '../components/events/EventTable'
 import { CreateEventModal } from '../components/events/CreateEventModal'
 import { EventDetailModal } from '../components/events/EventDetailModal'
 import { PageError } from '../components/ui/page-error'
+import { useCan } from '../services/permissions'
 
 export const Events: React.FC = () => {
+  const canManageEvents = useCan('events.manage')
   const [events, setEvents] = useState<ClubEvent[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -103,14 +105,16 @@ export const Events: React.FC = () => {
             Organize and track club leagues, esports brackets, and fitness activities.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 hover:bg-orange-600 text-white transition-colors self-start sm:self-auto cursor-pointer shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          Create Tournament
-        </button>
+        {canManageEvents && (
+          <button
+            type="button"
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 hover:bg-orange-600 text-white transition-colors self-start sm:self-auto cursor-pointer shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            Create Tournament
+          </button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

@@ -27,7 +27,7 @@ const options = {
     name: NAME,
     port: PORT,
     // The collections this service owns — only their indexes are built at boot.
-    models: ['Notification', 'NotificationDispatch', 'NotificationPreference', 'NotificationRateSlot'],
+    models: ['Notification', 'NotificationDispatch', 'NotificationPreference', 'NotificationRateSlot', 'PushToken', 'WhatsAppConfig'],
     routes(app: express.Express) {
         app.use('/notifications', notificationRoutes);
     },

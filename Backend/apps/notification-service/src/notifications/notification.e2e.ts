@@ -250,6 +250,41 @@ async function main(): Promise<void> {
     assert.strictEqual(badLeaf.status, 422, 'and a non-boolean leaf never reaches Mongo');
     pass('preferences are the caller\'s own; unknown keys are stripped, bad values refused');
 
+    /* ---- push token lifecycle ------------------------------------------------- */
+    section('push tokens');
+    const tok = 'ExponentPushToken[abcdefghijklmnop123456]';
+    const regAnon = await call('POST', '/notifications/push-token', {
+        body: { token: tok, platform: 'android' },
+    });
+    assert.strictEqual(regAnon.status, 401, 'anonymous push-token registration is 401');
+
+    const regBad = await call('POST', '/notifications/push-token', {
+        as: meT,
+        body: { token: 'not-an-expo-token', platform: 'android' },
+    });
+    assert.strictEqual(regBad.status, 422, 'invalid Expo token format is refused at the boundary');
+
+    const regMe = await call('POST', '/notifications/push-token', {
+        as: meT,
+        body: { token: tok, platform: 'android' },
+    });
+    assert.strictEqual(regMe.status, 200, 'valid Expo push token registers');
+    assert.deepStrictEqual(regMe.body, { registered: true });
+
+    // Switching accounts on the same phone re-binds the token to the new caller.
+    const regOther = await call('POST', '/notifications/push-token', {
+        as: otherT,
+        body: { token: tok, platform: 'ios' },
+    });
+    assert.strictEqual(regOther.status, 200, 'same device token transfers cleanly to the next signed-in user');
+
+    const unregOther = await call('DELETE', '/notifications/push-token', {
+        as: otherT,
+        body: { token: tok },
+    });
+    assert.strictEqual(unregOther.status, 204, 'unregistering own push token answers 204');
+    pass('push tokens validate, register, transfer on account switch, and unregister cleanly');
+
     /* ---- not found ------------------------------------------------------------- */
     section('unknown routes');
     const missing = await call('GET', '/nope', { as: meT });

@@ -20,6 +20,13 @@ leaderboardRoutes.get(
 );
 
 leaderboardRoutes.get(
+    '/global/me',
+    requireAuth,
+    validate({ query: QueryGlobalLeaderboardSchema }),
+    ctrl.getMyGlobalRank
+);
+
+leaderboardRoutes.get(
     '/events/:ref',
     validate({ params: EventRefParamSchema, query: QueryEventLeaderboardSchema }),
     ctrl.getEventLeaderboard
