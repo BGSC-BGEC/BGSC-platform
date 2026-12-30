@@ -155,6 +155,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      SMS_2FACTOR_API_KEY: ${SMS_2FACTOR_API_KEY:-}
+      SMS_2FACTOR_TEMPLATE: ${SMS_2FACTOR_TEMPLATE:-}
     depends_on:
       mongodb: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -424,6 +426,8 @@ services:
       WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v21.0}
       WHATSAPP_API_BASE: ${WHATSAPP_API_BASE:-https://graph.facebook.com}
       WHATSAPP_GROUP_MAP: ${WHATSAPP_GROUP_MAP:-}
+      WHATSAPP_TEMPLATE_NAME: ${WHATSAPP_TEMPLATE_NAME:-}
+      WHATSAPP_TEMPLATE_LANG: ${WHATSAPP_TEMPLATE_LANG:-en}
       WHATSAPP_RATE_LIMIT_PER_HOUR: ${WHATSAPP_RATE_LIMIT_PER_HOUR:-1}
       # Mobile lock-screen push via Expo Push Service (FCM / APNs).
       EXPO_PUSH_ENABLED: ${EXPO_PUSH_ENABLED:-true}
