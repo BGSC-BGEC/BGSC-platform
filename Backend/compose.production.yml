@@ -1,0 +1,114 @@
+# Production override. Deploy with:
+#   docker compose --project-name bgsc-prod --env-file /etc/bgsc/backend.production.env \
+#     -f docker-compose.yml -f compose.production.yml up -d --no-build
+# Requires Compose >= 2.24.4 for !reset / !override.
+#
+# Image is built once in CI and pulled by tag; every service shares it. The base file keeps
+# healthchecks, depends_on, volumes and non-overridden env vars. Database/Redis ports are reset
+# (no host publish) and gateway is bound to loopback for Caddy in front.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend: &backend
+  image: ${BACKEND_IMAGE:-ghcr.io/bgsc-bgec/bgsc-backend}:${RELEASE_TAG:-latest}
+  mem_limit: 180m
+  logging: *logging
+
+x-app-env: &app-env
+  NODE_ENV: production
+  MONGO_URI: ${MONGO_URI:?set MONGO_URI}
+
+x-mail-env: &mail-env
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+
+services:
+  mongodb:
+    ports: !reset []
+    command: ["mongod", "--auth", "--wiredTigerCacheSizeGB", "0.5", "--bind_ip_all"]
+    mem_limit: 900m
+    logging: *logging
+
+  redis:
+    ports: !reset []
+    mem_limit: 128m
+    logging: *logging
+
+  # Tools-only service (base profile "tools"): never publish its port in production even if enabled.
+  mongo-express:
+    ports: !reset []
+
+  gateway:
+    image: ${BACKEND_IMAGE:-ghcr.io/bgsc-bgec/bgsc-backend}:${RELEASE_TAG:-latest}
+    # GATEWAY_HOST_PORT lets a staging stack on the same VPS use 3100; defaults to 3000.
+    # This also matches the required loopback-only production binding 127.0.0.1:3000:3000.
+    ports: !override
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+    mem_limit: 320m
+    logging: *logging
+
+  auth-service:
+    <<: *backend
+    environment:
+      <<: [*app-env, *mail-env]
+
+  user-service:
+    <<: *backend
+    environment: *app-env
+
+  registration-service:
+    <<: *backend
+    mem_limit: 320m
+    environment: *app-env
+
+  event-service:
+    <<: *backend
+    mem_limit: 320m
+    environment: *app-env
+
+  announcement-service:
+    <<: *backend
+    environment: *app-env
+
+  points-service:
+    <<: *backend
+    environment: *app-env
+
+  leaderboard-service:
+    <<: *backend
+    environment: *app-env
+
+  challenge-service:
+    <<: *backend
+    environment: *app-env
+
+  media-service:
+    <<: *backend
+    mem_limit: 512m
+    environment: *app-env
+
+  notification-service:
+    <<: *backend
+    environment:
+      <<: *app-env
+      EXPO_PUSH_ENABLED: ${EXPO_PUSH_ENABLED:-true}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+
+  feedback-service:
+    <<: *backend
+    environment:
+      <<: [*app-env, *mail-env]
+
+  bracket-service:
+    <<: *backend
+    environment: *app-env

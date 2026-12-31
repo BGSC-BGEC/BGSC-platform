@@ -32,6 +32,11 @@ web-build/
 android/
 ios/
 
+# Mock Development Data (offline / expo tunnel testing)
+mobile/src/mock/
+mobile/mock/
+*mock-data*
+
 # React / Vite (web) 
 *.local
 
@@ -64,3 +69,9 @@ Thumbs.db
 grafana/data/
 prometheus/data/
 
+
+GEMINI.md
+
+# Local Agent Memory & Mobile Firebase Config
+GEMINI.md
+mobile/google-services.json

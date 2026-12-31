@@ -1,0 +1,116 @@
+  ┊ review diff
+a/docs/audit/03b_web_frontend_audit_and_edge_cases.md → b/docs/audit/03b_web_frontend_audit_and_edge_cases.md
+@@ -97,10 +97,10 @@
+ 
+ ### [WEB-08] P1 [WEB] `user` role authenticates, then hits a dead-end "Access Restricted" screen with no logout
+ - **Location:** `web/src/components/RequireAuth.tsx:23-34`; `web/src/pages/Login.tsx:30-48`; `web/src/stores/authStore.ts:43-65`
+-- **Issue:** `ALLOWED_ADMIN_ROLES` excludes `user`. A valid `user`-role login succeeds — `login()`
+-  stores tokens and user in session, navigates to `/dashboard` (`Login.tsx:39`) — then
+-  `RequireAuth` renders "Access Restricted" (lines 23-34). That screen has no logout button, no
+-  link back to `/login`, and the store is still `authenticated`.
++- **Issue:** `ALLOWED_ADMIN_ROLES` (`RequireAuth.tsx:5`) excludes `user`. A valid `user`-role login
++  succeeds — `login()` stores tokens and user in session, navigates to `/dashboard` (`Login.tsx:39`)
++  — then `RequireAuth` renders "Access Restricted" (lines 23-34). That screen has no logout button,
++  no link back to `/login`, and the store is still `authenticated`.
+ - **Impact:** The user is trapped; the only escape is clearing site storage. Reloading keeps them
+   stuck.
+ - **Minimal fix:** Call `logout()` when `!ALLOWED_ADMIN_ROLES.has(user.role)` (or add a Sign out
+@@ -108,28 +108,26 @@
+ 
+ ### [WEB-09] P2 [WEB] Cross-tab logout sync is broken when "Remember me" is off
+ - **Location:** `web/src/services/sessionStore.ts:22-39`; `web/src/stores/authStore.ts:147-169`
+-- **Issue:** `clearSession()` removes keys from both `localStorage` and `sessionStorage`;
+-  `storage` events only fire for `localStorage`/`sessionStorage` mutations in *other* tabs of the
+-  same origin, including `sessionStorage` (but sessionStorage is per-tab, so nothing changes for
+-  other tabs). With `auth_remember='0'`, tokens/user live in `sessionStorage` only; a logout in tab
++- **Issue:** `clearSession()` removes keys from both `localStorage` and `sessionStorage`.
++  `storage` events fire in other tabs only for `localStorage` mutations; `sessionStorage` is
++  per-tab. With `auth_remember='0'`, tokens/user live in `sessionStorage` only, so a logout in tab
+   A never notifies tab B. Tab B stays authenticated until its next 401.
+ - **Impact:** A shared machine user who logs out in one tab still has an active-looking console
+   in another tab (until a request 401s; then `clearSessionAndNotify` logs it out).
+ - **Minimal fix:** Broadcast logout explicitly over `BroadcastChannel('bgsc-auth')` (also covers
+   sessionStorage tabs) and listen in `authStore`.
+ 
+-### [WEB-10] P2 [WEB] `AuthCallback` drops `login_code`-less Google error `state` and ignores `state` on failure
++### [WEB-10] P2 [WEB] `AuthCallback` drops Google `error` context on redirect and allows `state` back into `/auth/`
+ - **Location:** `web/src/pages/AuthCallback.tsx:22-45`
+ - **Issue:** On success, `state` is used as a redirect target (`isSafePath(state) ? state : '/dashboard'`).
+-  On failure (`params.get('error')`) the callback route ignores the callback's `state` and sends
+-  the user to `/login` with only the error; if Google redirected back to the console origin after
+-  a second attempt, the user loses their deep link. Also `loginWithGoogleCode` is called with the
+-  raw `login_code` but the success redirect can target `/auth/callback` itself if `state` was
+-  `/auth/callback` (loop).
+-- **Impact:** Failed OAuth sends users to `/dashboard` instead of their original page after
+-  retry; self-referential `state` loops.
+-- **Minimal fix:** Pass the same sanitized `state` through `fail()` (e.g. store in
+-  `sessionStorage`) and reject `state` paths starting with `/auth/`.
++  On failure (`params.get('error')`) the callback ignores any `state` and always goes to `/login`,
++  losing the deep link. `isSafePath` only rejects protocol-relative paths (`//`, `/\`), so a
++  `state` equal to `/auth/callback` (or `/auth/...`) passes and bounces the user back through the
++  callback route.
++- **Impact:** Failed OAuth loses the user's original page; self-referential `state` can loop
++  back into `/auth/callback`.
++- **Minimal fix:** Reject `state` paths starting with `/auth/` in `isSafePath` and persist the
++  sanitized `state` across the failure redirect (e.g. via sessionStorage read on `/login`).
+ 
+ ### [WEB-11] P2 [WEB] `HallOfFame` delete has no confirmation and no in-flight guard
+ - **Location:** `web/src/pages/HallOfFame.tsx:88-95,240-249`
+@@ -204,19 +202,24 @@
+   clock reads nonsense.
+ - **Minimal fix:** `const mm = String(Math.floor(s / 60)).padStart(2,'0'); const ss = String(s % 60).padStart(2,'0');` render `${mm}:${ss}`, and add `max={600}` on the input.
+ 
+-### [WEB-19] P2 [WEB] `RequireAuth` role check and route guard do not prevent navigation to unauthorised pages
+-- **Location:** `web/src/app/router.tsx:43-62`; `web/src/components/RequireAuth.tsx:5-36`
++### [WEB-19] P2 [WEB] No per-route permission guard; navigation exposes pages a member cannot use
++- **Location:** `web/src/app/router.tsx:43-62`; `web/src/components/layout/sidebar.tsx:32-51`; `web/src/pages/Auction.tsx` (no `useCan`/role usage anywhere in the file); `web/src/components/layout/header.tsx:47-54`
+ - **Issue:** The router has a single `RequireAuth` wrapper requiring `member+`; there are no
+-  per-route role guards. Pages that back onto coordinator+/core+ endpoints (`Users`, `Feedback`,
+-  `PointsRules`, `Auction`, `Tournaments`, `Media`) each decide their own gate inside the page, and
+-  `Auction`/`Tournaments`/`Media` (see below) have no reliance on `useCan` at all. Any `member`
+-  can deep-link `/auction`, `/tournaments`, `/media` and the layout will render the page shell;
+-  every action then fires a 403.
+-- **Impact:** Broken-looking pages for members instead of a clean "not authorized" screen; more
+-  importantly sidebar visibility (next item) is the only guard for several routes.
+-- **Minimal fix:** Add a route-level `<RequirePermission permission="…">` (reusing
+-  `useCan`/`FLOOR`) around each child route, or at minimum a page-level guard in every page that
+-  calls a coordinator+ endpoint.
++  per-route role guards. The sidebar only attaches a `permission` to three entries — Users
++  (`users.view`), Points Rules (`points.rules.view`) and Feedback (`feedback.view`) — and renders
++  every other item (`/auction`, `/media`, `/tournaments`, `/leaderboard`, `/events`,
++  `/hall-of-fame`, `/challenges`) to every role (`sidebar.tsx:51`). The header's `QUICK_LINKS`
+… omitted 130 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03b_web_frontend_audit_and_edge_cases.md → b//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03b_web_frontend_audit_and_edge_cases.md
+@@ -348,8 +348,8 @@
+ 
+ | Severity | Count | Findings |
+ |---|---|---|
+-| P1 | 7 | WEB-01, 02, 06, 08, 23 (plus 3 related role traps folded into these) |
+-| P2 | 15 | WEB-03, 04, 05, 07, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 24, 25, 26 |
++| P1 | 5 | WEB-01, 02, 06, 08, 23 |
++| P2 | 17 | WEB-03, 04, 05, 07, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 24, 25, 26 |
+ | P3 | 4 | WEB-18, 20, 21, 22 |
+ 
+ Total: 26 findings (P0: 0). Highest-value fixes by impact-to-diff ratio: WEB-23 (one
+  ┊ review diff
+a//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03b_web_frontend_audit_and_edge_cases.md → b//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03b_web_frontend_audit_and_edge_cases.md
+@@ -340,7 +340,7 @@
+   it meanwhile, and only clears the session when the rejected token is still the stored one.
+ - **Auth callback double-fetch guard:** `AuthCallback.tsx:19-24` uses a `started` ref so React
+   StrictMode's double effect does not redeem the single-use `login_code` twice, and
+-  `sleeps`/OAuth error messages are mapped to readable text (`:5-10`).
++  the OAuth error codes are mapped to readable text (`:5-10`).
+ 
+ ---
+ 
+Finalized report written: /home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03b_web_frontend_audit_and_edge_cases.md
+
+- 26 findings (WEB-01..WEB-26), 360 lines, severity split P1×5 / P2×17 / P3×4, plus a verified-clean section and summary table.
+- All six former open items resolved into findings or clean checks: EventDetailModal has no role gate at all (WEB-23), Tournaments reset failure is silent (WEB-24), getAlbums swallows errors (WEB-25), header notifications are hardcoded mock data (WEB-26), sidebar/quick-links expose admin routes (WEB-19), media upload limits verified clean.
+- Removed the "Open items to verify" section; no TBD/unverified markers remain. No source files touched.
+
+--- STDERR ---
+↻ Resumed session 20261228_172720_89a0d8 (3 user messages, 79 total messages)
+
+session_id: 20261228_172720_89a0d8

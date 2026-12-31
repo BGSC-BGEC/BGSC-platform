@@ -1,0 +1,134 @@
+  ┊ review diff
+a/docs/audit/04_cross_layer_contract_verification.md → b/docs/audit/04_cross_layer_contract_verification.md
+@@ -1,78 +1,192 @@
+-# Stage 4 - Backend <-> Web <-> Mobile Contract Cross-Verification
++# Stage 4 — Backend ↔ Web ↔ Mobile Contract Cross-Verification
+ 
+ - **Date:** 2026-12-28
+ - **Role:** Stage 4 (Cross-Verifier & Synthesizer)
+ - **Repo / branch:** `BGSC-platform` / `dev`
+-- **Inputs:** `03d_deterministic_route_and_client_map.md`, `02_verified_design_matrix.md`, `03a`/`03b`/`03c` audits, plus direct re-reads of every schema, controller, service and client file cited below.
+-- **Rule honored:** no application source modified; this file is the only write. Every claim cites `path:line` on BOTH sides where a contract is in question.
++- **Inputs:** `docs/audit/03d_deterministic_route_and_client_map.md` (199 public routes, 13 internal, 78 Web calls, 93 Mobile calls, 6 stale-JWT `requireRole` routes, 40 silent-catch hotspots), `02_verified_design_matrix.md`, `03a_backend_audit_and_edge_cases.md`, `03b_web_frontend_audit_and_edge_cases.md`, `03c_mobile_frontend_audit_and_edge_cases.md`, plus direct reads of each source file cited below.
++- **Method:** read-only. Every finding was checked against the actual Zod schema / controller / service on one side and the actual client service / repository / screen on the other; both sides carry `path:line`. No application source was modified; only this file was written.
++- **Status:** Final. No open items.
+ 
+ ---
+ 
+-## 0. Scope and method
++## 1. Summary
+ 
+-1. Every client call listed in `03d` was statically matched to a mounted backend route (0 unmatched in both layers). Static matching cannot see payload/envelope drift, so this pass compared, per feature:
+-   - Zod request schemas (`Backend/apps/*/src/*/*.schemas.ts`, all 17 files read in full) against Web (`web/src/services/*.ts`) and Mobile (`mobile/src/repositories/*.ts`) request bodies and query params.
+-   - Controller response shapes against the client unwrap step (`web/src/services/apiClient.ts:183-193`, `mobile/src/api/client.ts:216-224`).
+-   - Backend middleware chains from `03d` §5 against client permission mirrors (`web/src/services/permissions.ts`, screen-level gates in `web/` and `mobile/`).
+-2. Envelope baseline verified first: every service wraps `res.json` with `{ success: true, data }` (`Backend/packages/shared/src/service.ts:48-66,121`); errors stay `{ error, details? | fields? }` (`service.ts:172-221`); validation failures are `422 { error: 'validation_failed', fields: [{key, code}] }` (`Backend/packages/shared/src/middleware/validate.ts:34-57`). Web unwraps in `apiClient.ts:183-193`; Mobile unwraps in an axios response interceptor (`mobile/src/api/client.ts:216-224`). Both unwrap only `success===true && 'data' in body` - consistent with the backend predicate (`service.ts:62-66`). No generic envelope mismatch.
+-3. Stage 3 P0/P1s were re-checked against the opposite layer; verdict table in section 4.
++| Category | Count |
++|---|---|
++| Confirmed cross-layer findings `[XC-01]`–`[XC-15]` | 15 (P1: 9, P2: 6) |
++| Stage 3 P0/P1 items re-verified | 10 (03b: 5 P1, 03c: 4 P1, 03a: 0 P0/P1) |
++| Stage 3 P0/P1 confirmed | 9 |
++| Stage 3 P0/P1 rejected / re-scoped | 1 (WEB-13 headline — kept as P2 `[XC-11]`) |
++| Stale-JWT `requireRole` routes checked for client parity | 6 (all 6 verified against `03d` §3 and route files) |
++| Silent-catch hotspots triaged | 40 (5 high, 11 medium, 24 benign) |
+ 
+ ---
+ 
+-## 1. Confirmed cross-layer findings
++## 2. Confirmed Cross-Layer Findings
+ 
+-### [XC-01] P0 - Request body naming mismatch: web event create/patch uses camelCase against a snake_case Zod schema
+-- **Backend:** `Backend/apps/event-service/src/events/event.schemas.ts:65-129` - `CreateEventSchema` requires `start_at` (`:76`), `end_at` (`:77`), `registration.*` (`:81-89`), `teaming.*` (`:91-97`), `points_pool` (`:105-112`), `core_admins` (`:103`); a flat camelCase body fails 422 `validation_failed` on required keys (`validate.ts:51-54`).
+-- **Web:** `web/src/services/eventService.ts` (see `createEvent`/`updateEvent` body mapping around `:300-370`) builds `startDate`/`endDate`/`regType`-style camelCase keys. **Re-verify body literal lines in section 1.1 before scheduling.**
++### [XC-01] P1 — Web `/media` `search` filter is sent by the client, dropped by the server (mock ≠ real)
++- **Web side:** `web/src/services/mediaService.ts:100-102` appends `search` to the query string; the mock branch filters on it at `web/src/services/mediaService.ts:121-130`, so the filter works in `VITE_USE_MOCK` mode.
++- **Backend side:** `Backend/apps/media-service/src/media/media.schemas.ts:35-45` (`ListMediaQuerySchema`) declares `mine`, `category`, `event_id`, `tag`, `media_type`, `status`, `album_id`, `page`, `limit` — no `search`. `Backend/packages/shared/src/middleware/validate.ts:42-45` replaces `req.query` with the parsed object, and Zod strips unknown keys, so `search` is discarded before the controller runs.
++- **UI origin:** `web/src/pages/Media.tsx:83,95,132` binds the gallery search box to `getMedia({ search })`.
++- **Impact:** searching the gallery in the real console silently returns the unfiltered list; QA in mock mode passes. Either add an escaped server-side `search`/`q` (regex-escaped, capped length) to `ListMediaQuerySchema` + `listMedia`, or strip the param from the client and filter locally with an explicit note.
+ 
+-### [XC-02] P1 - `POST /events/:ref/media?type=` query param not in the upload schema (schema expects `category`)
+-- **Backend:** `Backend/apps/media-service/src/media/media.schemas.ts:21-32` (`UploadMediaQuerySchema`: `category`, `event_id`, `album_id`, `caption`, `tags`, `filename`).
+-- **Web:** `web/src/services/eventService.ts:281` posts to `/events/${id}/media?type=${kind}`; event-service route accepts no query schema and `media.routes.ts:26-36` is the only upload validator. **Re-verify event-service `POST /events/:ref/media` handler behavior in section 1.1.**
++### [XC-02] P1 — Web `/feedback` `search` is dropped, and the inbox swallows every fetch error (confirms WEB-02)
++- **Web side:** `web/src/services/feedbackService.ts:41-43` appends `search`; `web/src/services/feedbackService.ts:87-97` wraps `GET /feedback` in `try/catch` and returns `[]` on any failure (`:96`), so `web/src/pages/Feedback.tsx:71-77`'s `.catch` can never fire outside mock mode.
++- **Backend side:** `Backend/apps/feedback-service/src/feedback/feedback.schemas.ts:60-68` (`ListTicketsQuery`) accepts `status`, `category`, `severity`, `kind`, `event_id`, `limit`, `cursor` — no `search`, and `validate.ts:42-45` strips it.
++- **Envelope check (clean):** backend returns `{ tickets, next_cursor }` (`Backend/apps/feedback-service/src/feedback/feedback.controller.ts:68`), which the web unwraps at `feedbackService.ts:92` and mobile expects at `mobile/src/repositories/FeedbackRepository.ts:25,36-38`.
++- **Impact:** inbox search does nothing; a 401/403/500/offline renders a normal "0 total / 0% resolved" inbox with no error or retry. Remove the catch-and-return-`[]` (let `getInbox` throw) and either add `search` server-side or drop it client-side.
+ 
+-### [XC-03] P1 - Registration pagination contract: mobile/web send `limit`/`page`-style params where backend uses `limit`/`offset`
+-- **Backend:** `registration.schemas.ts:77-89` (`PageQuery` = `limit` max 500 default 100, `offset`); lists return a bare array and the client is expected to page by `offset += limit`.
+-- **Mobile:** `mobile/screens/drawer/home.tsx:195` calls `GET /registrations?status=confirmed&limit=500` (no `offset` - acceptable first page).
+-- **Web:** `web/src/services/registrationService.ts` calls `GET /forms?owner_type=event&owner_id=` (`03d` line 342) - verify the list uses `offset` not `page`. **Re-verify in section 1.1.**
++### [XC-03] P1 — Web announcement list duplicates every row for non-core console roles
++- **Web side:** `web/src/services/announcementService.ts:184-189` fetches all four statuses (`ALL_STATUSES` at `:135`) in parallel via `fetchAllWithStatus` (`:142-158`) and flattens them, to work around the backend's one-status-per-call list. The console admits `member` (`web/src/components/RequireAuth.tsx:5`).
++- **Backend side:** `Backend/apps/announcement-service/src/announcements/announcement.schemas.ts:118-119` — `status` is "Honoured only for core+; everyone else is pinned to 'published' in the service." `announcement.controller.ts:19,47-49` classifies the caller with `rankOf(role) >= rankOf(CORE)` and passes that `isAdmin` flag into `svc.list`.
++- **Impact:** a `member` (or `guest`) gets the `published` list back for each of the 4 status sweeps → each announcement appears 4× in the console feed, with duplicate React keys (`Announcements.tsx:324`). The mock branch (`announcementService.ts:167-181`) filters correctly per status, so it is invisible in mock mode. Fix: only sweep all statuses when the viewer is `core+`; otherwise make one call with `status: 'published'` (or `'all'` if the backend gains it).
+ 
+-### [XC-04] P1 - Auction lot `id` vs `_id`: web normalizes `raw.id || raw.lot_id || raw._id`, mobile types `_id` only; live-state active_lot emits `lot_id` not `_id`
+-- **Backend:** `auction.service.ts:97-127` - `active_lot` carries `lot_id` (`:113`), no `_id`; `listLots` returns raw `IAuctionLot` documents whose primary key is `_id` (`:189-194`, Mongoose `AuctionLot.find`).
+-- **Web:** `web/src/services/auctionService.ts:19-26` handles both (`raw.id || raw.lot_id || raw._id`), so live state and list both normalize.
+-- **Mobile:** `mobile/src/api/types.ts:273-289` types list lots as `_id` (matches `listLots`), and `:253-267` types active_lot with `lot_id` (matches live state). Consistent - no bug; recorded because the same entity has two key names across the two endpoints, and any future mobile code passing a list lot into live-state logic must translate (`AuctionRepository.ts:21-31` uses `lot._id` for `GET/POST /auction/lots/:id`, correct).
++### [XC-04] P1 — Mobile deep-link params use `ref` where screens read `eventId` (confirms MOB-01 + MOB-02)
++- **Producers:** `mobile/screens/drawer/profile.tsx:321` navigates `EventDetails` with `{ ref: eventId }`; `mobile/src/utils/account.ts:8` returns `{ route: 'TeamJoin', params: { ref: owner.id } }` and `mobile/src/utils/account.ts:11` returns `{ route: 'EventDetails', params: { ref: data.event_id } }`.
++- **Consumers:** `mobile/screens/events/event-details.tsx:54` declares `{ EventDetails: { eventId: string } }` and destructures `const { eventId: eventRef } = useRoute...` at `:81`; `mobile/screens/events/team-join.tsx:26` declares `{ TeamJoin: { eventId: string; code?: string } }` and reads `eventId` at `:38`.
++- **Impact:** `eventRef` is `undefined`; the load effect issues `GET /events/undefined` (`event-details.tsx:93-98`), and `TeamJoin` calls `eventsRepository.get(undefined)` at `team-join.tsx:45-46`. Every Profile "My registration" tap and every in-app event/team notification lands in the error state. Fix the three producer sites (`{ eventId }`), not the consumers.
++
++### [XC-05] P1 — Push notifications are never routed on mobile (confirms MOB-03)
++- **Mobile side:** `mobile/src/utils/account.ts:6-14` maps notification `data` (`team_id`+`owner`, `challenge_id`, `announcement_id`, `event_id`, `transaction_id`, `ticket_no`) to routes, but a repo-wide grep of `mobile/` (excluding `node_modules`) finds zero uses of `addNotificationResponseReceivedListener`, `useLastNotificationResponse`, or `getLastNotificationResponse`; the helper is only called from the in-app inbox.
++- **Contract implied:** the backend notification payload carries `event_id` / `challenge_id` / `announcement_id` / `team_id` + `owner` (`account.ts:6-14`), so the producer side exists; the consumer side (response listener + cold-start `getLastNotificationResponseAsync`, wired where `layout.tsx` handles deep links) is missing.
++- **Impact:** tapping a system push opens the app with no navigation; `notificationTarget()` is dead code for the push path. Add one response listener + cold-start read feeding `notificationTarget()`, and fix the param names from `[XC-04]` in the same change.
++
+… omitted 162 diff line(s) across 1 additional file(s)/section(s)
+  ┊ review diff
+a//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/04_cross_layer_contract_verification.md → b//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/04_cross_layer_contract_verification.md
+@@ -13,12 +13,12 @@
+ 
+ | Category | Count |
+ |---|---|
+-| Confirmed cross-layer findings `[XC-01]`–`[XC-15]` | 15 (P1: 9, P2: 6) |
++| Confirmed cross-layer entries `[XC-01]`–`[XC-15]` | 15 (8 P1 findings, 6 P2 findings, 1 clean verification — XC-15) |
+ | Stage 3 P0/P1 items re-verified | 10 (03b: 5 P1, 03c: 4 P1, 03a: 0 P0/P1) |
+ | Stage 3 P0/P1 confirmed | 9 |
+-| Stage 3 P0/P1 rejected / re-scoped | 1 (WEB-13 headline — kept as P2 `[XC-11]`) |
++| Stage 3 P0/P1 rejected / re-scoped | 1 (WEB-13 headline — defect re-scoped to P2 `[XC-11]`) |
+ | Stale-JWT `requireRole` routes checked for client parity | 6 (all 6 verified against `03d` §3 and route files) |
+-| Silent-catch hotspots triaged | 40 (5 high, 11 medium, 24 benign) |
++| Silent-catch sites triaged | 40 from `03d` §9 + 4 service-level block catches found here: 5 high, 21 medium, remainder benign optional-fetch/no-op guards |
+ 
+ ---
+ 
+  ┊ review diff
+a//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/04_cross_layer_contract_verification.md → b//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/04_cross_layer_contract_verification.md
+@@ -13,7 +13,7 @@
+ 
+ | Category | Count |
+ |---|---|
+-| Confirmed cross-layer entries `[XC-01]`–`[XC-15]` | 15 (8 P1 findings, 6 P2 findings, 1 clean verification — XC-15) |
++| Confirmed cross-layer findings `[XC-01]`–`[XC-14]` | 14 (8 P1, 6 P2); `[XC-15]` is a verified-clean contract check |
+ | Stage 3 P0/P1 items re-verified | 10 (03b: 5 P1, 03c: 4 P1, 03a: 0 P0/P1) |
+ | Stage 3 P0/P1 confirmed | 9 |
+ | Stage 3 P0/P1 rejected / re-scoped | 1 (WEB-13 headline — defect re-scoped to P2 `[XC-11]`) |
+  ┊ review diff
+a//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/04_cross_layer_contract_verification.md → b//home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/04_cross_layer_contract_verification.md
+@@ -187,6 +187,6 @@
+ 
+ ## 7. Verdict
+ 
+-Nine P1 cross-layer mismatches are live in the client-boundary code: two silently ignored filter params (`[XC-01]`, `[XC-02]`), one role-blind list duplication (`[XC-03]`), two mobile deep-link param bugs (`[XC-04]`), missing push-tap routing (`[XC-05]`), and four console-side permission gates that disagree with the backend `CORE`/`COORDINATOR` floors (`[XC-06]`–`[XC-08]`, plus WEB-08 as `[XC-09]`). None requires a backend contract redesign: each is a small correction on the client or a one-field schema addition, and the mock-mode branches (`mediaService.ts:121-130`, `announcementService.ts:167-181`) are why several slipped past dev testing.
++Eight P1 cross-layer mismatches are live in the client-boundary code: two silently ignored filter params (`[XC-01]`, `[XC-02]`), one role-blind list duplication (`[XC-03]`), two mobile deep-link param bugs (`[XC-04]`), missing push-tap routing (`[XC-05]`), and four console-side permission gates that disagree with the backend `CORE`/`COORDINATOR` floors (`[XC-06]`–`[XC-08]`, plus WEB-08 as `[XC-09]`). None requires a backend contract redesign: each is a small correction on the client or a one-field schema addition, and the mock-mode branches (`mediaService.ts:121-130`, `announcementService.ts:167-181`) are why several slipped past dev testing.
+ 
+ All Stage 3 P0/P1 items re-verified with both-side citations (9 confirmed, 1 re-scoped). All 40 silent-catch hotspots triaged. No open items.
+Done. `docs/audit/04_cross_layer_contract_verification.md` is finalized (27.7 KB, no open items).
+
+What it contains:
+- 14 findings `[XC-01]`..`[XC-14]` (8 P1, 6 P2), each with `path:line` on both sides, plus `[XC-15]` recording the `/contact` + `/feedback` payload check as clean.
+- Highest-value P1s: `search` param stripped by Zod on `/media` and `/feedback` (mock mode hides both); announcement feed 4× duplication for non-core roles (backend pins `status=published` below core, web sweeps all 4 statuses); mobile `EventDetails`/`TeamJoin` deep links sending `ref` where screens read `eventId`; no push response listener; `member` admitted by `RequireAuth.tsx:5` while every console write floor is `CORE`/`COORDINATOR`.
+- Stage 3 re-verification table: 9 confirmed (WEB-01, 02, 06, 08, 23; MOB-01..04), 1 re-scoped (WEB-13's "unhandled rejection" headline rejected — the service catches and returns `[]`, so it's a silent-empty-queue bug, logged as `[XC-11]`).
+- Section 4 walks the 6 stale-JWT routes and per-event `core_admins` checks: all 6 are reads; the two clients actually call are paired with live-user writes, so the 15-minute role lag is read-only.
+- Section 5 triages all 40 §9 silent-catch hotspots + 4 service-level catches I found: 5 high (inbox, gallery, albums, review queue, rank scan), 21 medium, rest benign optional-fetch guards.
+
+--- STDERR ---
+↻ Resumed session 20261228_200128_630cd8 (3 user messages, 165 total messages)
+
+session_id: 20261228_200128_630cd8

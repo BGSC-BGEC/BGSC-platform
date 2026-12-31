@@ -1,0 +1,16 @@
+# Copy to /etc/caddy/Caddyfile (or a site file it imports), replace the domain.
+# DNS-only while Caddy issues its certificate; proxy can be enabled after with Full (strict).
+api.yourdomain.in {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy 127.0.0.1:3000
+}

@@ -1,0 +1,97 @@
+  ┊ review diff
+a/docs/audit/FINAL_MVP_DESIGN_AUDIT.md → b/docs/audit/FINAL_MVP_DESIGN_AUDIT.md
+@@ -0,0 +1,263 @@
++# Stage 6 — Final Master MVP Design Audit
++
++- **Date:** 2026-12-29
++- **Repo / branch / HEAD:** `BGSC-platform` · `dev` · `7b7b5b2` (working tree dirty at audit time: 40 modified/untracked entries — see §1 caveat)
++- **Role:** Stage 6 (Final Master Synthesizer & Adversarial Verifier)
++- **Inputs (all read in full):** `01_mvp_scope_and_questions.md`, `02_verified_design_matrix.md`, `03a_backend_audit_and_edge_cases.md`, `03b_web_frontend_audit_and_edge_cases.md`, `03c_mobile_frontend_audit_and_edge_cases.md`, `03d_deterministic_route_and_client_map.md`, `04_cross_layer_contract_verification.md`, `05c_e2e_operational_edge_cases.md`
++- **Method:** read-only synthesis; every P0/P1 item below was re-checked against the current working tree with a direct file read/grep (exact `path:line` in each entry). No application source was modified; this file is the only write.
++- **Status:** Final. No open items remain.
++
++---
++
++## 1. Executive Summary
++
++### Audit verdict
++
++**NOT launch-ready as configured.** No data-loss, auth-bypass, or money-integrity P0 was found in the audited paths — the backend edge (gateway, rate limits, CAS seat/bid ledgers, PKCE/session hygiene) holds up under adversarial re-read, matching Stage 3A's and Stage 5C's verdict. The blockers are **shipping/configuration and client-side role/feature wiring**: a mobile build that cannot reach any API, a mail-failure path that breaks account recovery exactly when the launch-day email quota runs out, and a console whose role gates disagree with the backend's floors.
++
++### Verified counts (deduplicated across stages 01–05c)
++
++| Severity | Count | Items |
++|---|---|---|
++| P0 — launch blockers | 2 | P0-01 (EAS `.example` API hosts), P0-02 (mail-failure 500 + existence oracle) |
++| P1 — fix before first 400-user event / auction / tournament | 14 | F-01 … F-14 |
++| P2 — medium / post-launch or via CI/CD | 36 | P2-01 … P2-36 |
++| Open product/theoretical decisions | 15 | §5 |
++| Dropped / re-scoped / already-fixed claims | 11 | §6 |
++
++### Caveats that qualify all evidence
++
++1. **Dirty tree (G-27).** `git status --short` at this synthesis reports 40 entries on `dev` (HEAD `7b7b5b2`). "All checks passed" from any earlier session was run against an uncommitted tree. Commit the release set and re-run `Backend` build/typecheck/test, `web` build+lint, `mobile` `npx tsc --noEmit` on that exact commit before treating it as release evidence.
++2. **Contradictory Launch-1 definitions (G-01).** Spec Phase 1, the timeline, the launch checklist and `GEMINI.md` disagree on what is in Launch 1 (§5 D-01). The counts above audit what the code does today, not a signed scope.
++
++### Top 5 fixes, in order
++
++1. `mobile/eas.json` real API hosts (P0-01), then `eas init` + Firebase FCM for Android standalone builds.
++2. Catch mail-send errors in `resendVerification`/`forgotPassword` and assert `MAIL_FROM` (P0-02).
++3. Resolve the console role-gate cluster in one pass: `RequireAuth` admits `member` while every management write is `CORE`/`COORDINATOR` (F-01…F-06).
++4. Fix mobile deep-link param names (`ref` → `eventId`) and add the push response listener (F-09, F-10).
++5. Before launching an auction: raise/handle the anonymous live-read bucket for campus NAT and set `TRUST_PROXY_HOPS=2` if the Cloudflare proxy is enabled (F-12, F-13).
++
++---
++
++## 2. P0 — Launch Blockers
++
++### [P0-01] Mobile EAS build profiles point at `.example` API hosts — every shipped build is dead on arrival
++- **Evidence:** `mobile/eas.json:14` (`https://api.bgsc.example`), `:23` (`https://api-staging.bgsc.example`), `:31` (`https://api.bgsc.example`). `mobile/app.json` has no `extra` override; `mobile/src/api/config.ts:14-18` only guards the `https://` prefix, so the placeholder passes validation.
++- **Trigger:** any EAS `development`/`preview`/`production` build is installed and opened.
++- **Impact:** every request (sign-in, Home, uploads, notifications) fails at the network layer. Release blocker independent of code quality.
++- **Minimal fix:** replace the three hosts with the real gateway origins (or move to EAS environment variables) before the next build.
++
++### [P0-02] Password-reset / resend-verification await mail without catch → 500 for real accounts, 200 for unknown (account-existence oracle) when SMTP fails or Brevo's 300/day cap is hit
++- **Evidence:** `Backend/apps/auth-service/src/auth/mailer.service.ts:45-54` awaits `transport.sendMail(...)` with no try/catch; `Backend/apps/auth-service/src/auth/auth.service.ts:659,669,682` await the send in `resendVerification`/`forgotPassword`; registration is fire-and-forget (`auth.service.ts:236-239`). `env.ts:117` defaults `MAIL_FROM` to `BGSC <no-reply@localhost>` and nothing asserts it in production (`mailer.service.ts:26-30` only checks host). Launch checklist itself caps Brevo at 300 sends/day (`docs/PUBLIC_LAUNCH_CHECKLIST.md:27,39,283`).
++- **Trigger:** 400-user onboarding against a 300/day mail quota, or any SMTP outage. Real address → SMTP rejects → 500. Unknown address → early 200.
++- **Impact:** account recovery and verification fail with hard 500s exactly during the launch rush, and the 500-vs-200 difference is an email-existence oracle for anyone probing. Unset `MAIL_FROM` additionally fails Brevo/DKIM domain auth.
++- **Minimal fix:** wrap the send in `resendVerification`/`forgotPassword` in try/catch + log (mirror `register`), keeping the generic 200; assert `MAIL_FROM` is non-empty and non-localhost in production next to `assertMailConfigured`.
++
++---
++
++## 3. P1 — High Priority (fix before first 400-user event / auction / tournament)
++
++### [F-01] Web console admits `member` and has no per-route permission guards; every management write is `CORE`/`COORDINATOR`
++- **Evidence:** `web/src/components/RequireAuth.tsx:5` (`ALLOWED_ADMIN_ROLES = ['member','core','coordinator','founder']`); `web/src/app/router.tsx:43-62` wraps all console pages in this single check, no per-route guard; `web/src/services/permissions.ts:36-53` mirrors `CORE`/`COORDINATOR` floors for `events.manage`, `announcements.create`, `media.manage`, etc.; `web/src/pages/Auction.tsx` has zero `useCan(` calls (grep count 0).
++- **Trigger:** a `member` signs in to the admin console (login succeeds).
++- **Impact:** the main console surfaces (Events, Auction, Media, Tournaments, Leaderboard, Hall of Fame, Challenges) render admin UIs whose writes all answer 403. Misleading controls plus avoidable failing requests on every main screen.
++- **Minimal fix:** drop `member` from `ALLOWED_ADMIN_ROLES` (one line) **or** add a `RequirePermission` route wrapper per page and page-level `useCan` in `Auction.tsx`/`EventDetailModal`; do not leave both halves disagreeing.
++
++### [F-02] `EventDetailModal` renders the full event-management toolbar to every role
++- **Evidence:** `web/src/components/events/EventDetailModal.tsx:18-24` props (`event`, `isOpen`, `onClose`, `onEventUpdated`, `onEventDeleted`) carry no role flag and the file has zero `useCan(` calls; rendered for every row (`web/src/pages/Events.tsx:188-193`); backend event writes/attendance/waitlist/publish/captain are `requireActiveUser(UserRole.CORE)` (`Backend/apps/event-service/src/events/event.routes.ts:31-79`).
++- **Trigger:** any non-`core` user opens an event from Events.
++- **Impact:** Delete event, lifecycle switch, Save points, form builder, attendance, waitlist promote and captain approvals are visible/enabled; each click is a 403 banner in the modal. Delete is destructive-looking and disconcerting.
++- **Minimal fix:** `const canManage = useCan('events.manage')` inside the modal; hide the management sections when false.
++
++### [F-03] Auction console has no role gate; bid panel keeps a stale team across events and hard-codes the increment
++- **Evidence:** `web/src/pages/Auction.tsx` zero `useCan`; `web/src/components/auction/AuctionControlPanel.tsx:31-34` (`selectedTeamId` initialized once from first-render `teams[0]`; `increment` fixed at `1000`), `:49` submits `selectedTeamId || teams[0]?.team_id`; `Auction.tsx:443-453` renders the panel without `key={selectedEventId}` and never passes `minBidIncrement` (loaded at `:39,78`); backend default `min_bid_increment` is `100` (`Backend/apps/event-service/src/events/event.schemas.ts:57`) and default `oc_override_quota` etc. are `CORE` (`auction.routes.ts:60-138`).
++- **Trigger:** (a) a `member` opens `/auction`; (b) an operator switches auction event in the dropdown; (c) league configured with `min_bid_increment > 1000`.
++- **Impact:** (a) full auction admin UI visible, every action 403; (b) quick bid submits a team id from the previous event → server rejects until the operator re-picks; (c) quick-bid amount can be below the configured minimum → `bid_below_minimum`.
++- **Minimal fix:** gate the page with `useCan(...)`; `<AuctionControlPanel key={selectedEventId} …>` (or reset `selectedTeamId` when `teams` changes); pass `minIncrement={minBidIncrement}` and use `Math.max(increment, minIncrement)`.
++
+… omitted 185 diff line(s) across 1 additional file(s)/section(s)
+Report written: `docs/audit/FINAL_MVP_DESIGN_AUDIT.md` (37 KB, all 7 required sections, no open items).
+
+Remaining unverified items closed this pass — all confirmed live, exact lines:
+- `mobile/eas.json:14,23,31` → `.example` hosts (P0-01)
+- `mailer.service.ts:45` unguarded send; `auth.service.ts:659,669,682` await it, `:237` fire-and-forget (P0-02)
+- `RequireAuth.tsx:5` admits `member`; `:23-27` dead-end screen, no logout (F-01, F-06)
+- `Announcements.tsx:326` gated, `:327-328` not (F-04); `announcementService.ts:135,187-188` 4-status sweep (F-05)
+- Other claims dropped: forgot/reset IS wired in the login modal; `double_elim` already hidden; trust-proxy default correct for Caddy-only.
+
+Counts: 2 P0, 14 P1, 36 P2, 15 open decisions, 11 dropped/re-scoped. GEMINI memory block is 12 lines. No source files touched.
+
+--- STDERR ---
+↻ Resumed session 20261229_072001_70da96 (3 user messages, 137 total messages)
+
+session_id: 20261229_072001_70da96

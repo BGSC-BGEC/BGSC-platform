@@ -1,0 +1,97 @@
+  ┊ review diff
+a/docs/audit/03c_mobile_frontend_audit_and_edge_cases.md → b/docs/audit/03c_mobile_frontend_audit_and_edge_cases.md
+@@ -0,0 +1,137 @@
++# Stage 3C — Mobile Frontend Audit & Edge-Case Hunt
++
++- **Scope:** `mobile/` Expo SDK 56 / RN 0.85 app (screens, navigation, store, repositories, API client, notifications, build config)
++- **Baseline:** `docs/audit/02_verified_design_matrix.md` (Work Order B, Q-01…Q-73)
++- **Method:** read-only inspection of current source; every claim below was re-verified with a direct read of the cited line(s). No application source was modified.
++- **Maps to matrix items:** Q-06 (Google sign-in end-to-end), Q-13 (refresh & keep-signed-in), Q-34 (bracket polling load), Q-35 (rank below 500), Q-51 (push), Q-57 (push live-refresh), Q-68 (request budget)
++
++---
++
++## Verified Findings
++
++### [MOB-01] P1 [MOBILE] Profile "My registrations" opens EventDetails with the wrong param name → `/events/undefined`
++- **Location:** `mobile/screens/drawer/profile.tsx:321` vs `mobile/screens/events/event-details.tsx:54,81`
++- **Issue:** `profile.tsx:321` navigates with `navigation.navigate('EventDetails', { ref: eventId })`, but `EventDetails` declares `type Params = { EventDetails: { eventId: string } }` (`event-details.tsx:54`) and destructures `eventId` (`:81`). Every other caller passes `eventId` (`drawer/events.tsx:113`, `drawer/home.tsx:378`, `events/auction.tsx:554`, `announcements/announcement-detail.tsx:131`); this row is the lone outlier.
++- **Impact:** `eventRef` is `undefined`; the load effect calls `eventsRepository.get(undefined)` → `GET /events/undefined` → 404 error state on every "My registrations" row tap in Profile.
++- **Minimal fix:** change `profile.tsx:321` to `navigation.navigate('EventDetails', { eventId })`.
++
++### [MOB-02] P1 [MOBILE] `notificationTarget()` returns wrong param names for EventDetails and TeamJoin
++- **Location:** `mobile/src/utils/account.ts:6-14` vs `mobile/screens/events/event-details.tsx:54,81` and `mobile/screens/events/team-join.tsx:26,38`
++- **Issue:** `notificationTarget()` emits `{ route: 'TeamJoin', params: { ref: owner.id } }` (`account.ts:8`) and `{ route: 'EventDetails', params: { ref: data.event_id } }` (`:11`). `TeamJoin` expects `{ eventId, code? }` and reads `eventId` (`team-join.tsx:26,38`); `EventDetails` reads `eventId` (`event-details.tsx:54,81`). The other branches match (`ChallengeDetail`→`key`, `AnnouncementDetail`→`id`, `Points`, `FeedbackSuccess`→`ticket_no`). The function is consumed by the in-app inbox at `profile/notifications.tsx:77-78`.
++- **Impact:** tapping any event or team notification in the inbox navigates to a screen that immediately requests `/events/undefined` and lands in the error state.
++- **Minimal fix:** use `params: { eventId: owner.id }` at `account.ts:8` and `params: { eventId: data.event_id }` at `account.ts:11`.
++
++### [MOB-03] P1 [MOBILE] Push notifications are never routed and never refresh anything
++- **Location:** `mobile/src/notifications/pushRegistration.ts:12-21`; `mobile/src/utils/account.ts:6-14`; `mobile/screens/profile/notifications.tsx:77-78`
++- **Issue:** the only `expo-notifications` behaviour wired is the foreground display handler (`pushRegistration.ts:12-21`). A repo-wide search of `mobile/` finds **zero** uses of `addNotificationResponseReceivedListener`, `useLastNotificationResponse` or `getLastNotificationResponse`; `notificationTarget()` is only ever called from the in-box tap handler (`notifications.tsx:77`). There is likewise no push-triggered refresh of the dashboard/announcements: the Home screen's only live signal is a 30 s `getUnreadCount()` poll (`drawer/home.tsx:357-372`).
++- **Impact:** tapping a system push notification opens the app with no navigation to the referenced event/team/challenge/announcement. Together with Q-57, announcements and dashboard cards never update from a push. (Direct answers to Q-51/Q-57: push tap-routing and silent-push refresh are **not implemented** on mobile.)
++- **Minimal fix:** register a single `Notifications.addNotificationResponseReceivedListener` (plus `getLastNotificationResponseAsync` for cold start) inside `layout.tsx` next to `useGoogleCallbackLinks` (`layout.tsx:192-211`), feed `response.notification.request.content.data` into `notificationTarget()` and `navigationRef.navigate(...)`; on receipt, also reload the focused screen or invalidate the inbox resource.
++
++### [MOB-04] P1 [MOBILE] All EAS build profiles point at `.example` API hosts
++- **Location:** `mobile/eas.json:14,23,31`; `mobile/app.json:1-32`
++- **Issue:** `development` sets `EXPO_PUBLIC_API_URL=https://api.bgsc.example`, `preview` sets `https://api-staging.bgsc.example` (`eas.json:23`), and `production` sets `https://api.bgsc.example` (`:31`). `app.json` carries no corrections and no `extra` block. `config.ts:14-18` only guards the URL is `https://` in production, so the placeholder passes validation.
++- **Impact:** any build produced from this config targets a non-existent host — every request fails at the network layer (sign-in, Home, uploads). Release blocker independent of code quality.
++- **Minimal fix:** replace the three URLs with the real gateway origins (or move them to an EAS environment variable) before any build.
++
++### [MOB-05] P2 [MOBILE] Push token can never be obtained: no EAS projectId, and no retry after a failed attempt
++- **Location:** `mobile/src/notifications/pushRegistration.ts:23-27,55-61`; `mobile/app.json:1-32`; `mobile/store/auth.tsx:229-233`
++- **Issue:** `getEasProjectId()` reads `Constants.expoConfig.extra.eas.projectId` or `Constants.easConfig?.projectId` (`pushRegistration.ts:23-27`). `app.json` has no `extra.eas.projectId` (file is 32 lines, keys are name/slug/version/scheme/orientation/userInterfaceStyle/icon/splash/android/ios/plugins only), and the repo has not run `eas init`; the function logs and returns `null` when the id is missing (`:55-61`). Separately, `registerDeviceForPushNotifications()` is called only from one effect keyed on `[isLoggedIn, user?.id, authToken]` (`auth.tsx:229-233`) — a transient failure (offline, server 5xx) is swallowed (`pushRegistration.ts:72-76`) and never retried until the next login/token change.
++- **Impact:** with a real API host (MOB-04 fixed), push registration still no-ops on every build: `getExpoPushTokenAsync` (`:63`) is unreachable, `registerPushToken` is never called. This is a second, independent blocker stacked behind MOB-03.
++- **Minimal fix:** add `extra.eas.projectId` (or `eas init`), and re-attempt registration on app foreground / next screen focus when a token is not yet stored.
++
++### [MOB-06] P2 [MOBILE] "Keep me logged in" off is silently undone by the first token refresh; the switch also defaults to ON
++- **Location:** `mobile/src/api/client.ts:177-186`; `mobile/src/api/tokenStorage.ts:38-59`; `mobile/screens/login/login.tsx:42`
++- **Issue:** `tokenStorage.set(accessToken, refreshToken, persist = true)` keeps a non-persisted session in memory only by deleting the stored keys when `persist=false` (`tokenStorage.ts:45-52`). But the refresh path calls `tokenStorage.set(tokens.access_token, tokens.refresh_token)` with no third argument (`client.ts:185`), so `persist` falls back to `true` and both rotated tokens are written to SecureStore. Nothing records the user's original choice. Additionally, `login.tsx:42` initialises `keepLoggedIn` to `true`, so the switch is opt-out.
++- **Impact:** on a shared device a member who turns the switch off gets their refresh token persisted again as soon as the access token expires and refreshes, and stays signed in on the next launch — exactly the behaviour the toggle promises to avoid (Q-13).
++- **Minimal fix:** store a `persist` flag alongside the token cache in `tokenStorage` (set once by the login `persist` argument) and pass it through in `refreshAccessToken`, or have `set()` default to the last chosen mode instead of `true`.
++
++### [MOB-07] P2 [MOBILE] Registration "file" fields are image-only (no PDF) and have no size guard
++- **Location:** `mobile/src/forms/DynamicFormField.tsx:201-235`; `mobile/src/repositories/RegistrationRepository.ts:88-101,104-118`; `mobile/src/api/client.ts:101-102`
++- **Issue:** the `file` field launches the image picker only: `ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], ... })` (`DynamicFormField.tsx:206`) with `mimeType` defaulting to `image/jpeg` (`:214`) and helper copy "Image up to 10MB (JPG, PNG or WEBP)" (`:225`). The upload repository and the backend contract document `jpeg, png, webp or pdf up to 10MB` (`RegistrationRepository.ts:90`), and the client's own error copy tells the user "Use JPG, PNG, WEBP or PDF" (`client.ts:101-102`). There is no client-side byte check before `readFileBlob()` reads the whole picked file into memory (`RegistrationRepository.ts:104-118`, 120 s timeout at `:97`); `expo-document-picker` is not in `package.json`.
++- **Impact:** any registration form field whose server rules require a PDF cannot be satisfied on mobile; an oversized image is uploaded in full before the server rejects it, on a 120 s timeout.
++- **Minimal fix:** add `expo-document-picker` for `application/pdf` alongside the image picker, and reject `asset.fileSize > 10 * 1024 * 1024` before upload.
++
++### [MOB-08] P2 [MOBILE] `findMyGlobalRank` scans at most 5×100 standings, hides "my rank" below 500, and fans out on Home/Drawer mount
++- **Location:** `mobile/src/repositories/LeaderboardRepository.ts:27-40`; `mobile/screens/drawer/home.tsx:190-202`; `mobile/screens/drawer/leaderboard.tsx:110-119`; `mobile/src/navigation/DrawerContent.tsx:64-75`
++- **Issue:** with no per-user endpoint the repository walks pages at `limit: 100`, `maxPages = 5` (`LeaderboardRepository.ts:31-39`), so only the top 500 can ever be found; `null` is returned otherwise and all three callers swallow errors with `.catch(() => null)` (`DrawerContent.tsx:73`, `home.tsx:193`, `leaderboard.tsx:118`). It runs at Home load inside the ten-call `Promise.all` (`home.tsx:190-202`) and again on drawer mount (`DrawerContent.tsx:72-75`), each run issuing up to five sequential global leaderboard requests.
++- **Impact:** a member ranked below 500 silently loses their rank/podium card on Home and in the drawer (Q-35); a cold Home + drawer mount adds up to ~10 sequential leaderboard page requests on top of the dashboard load (feeds Q-68). Same scan workaround noted under Q-27.
++- **Minimal fix:** add a backend `/leaderboards/global/me` (or return the caller's row from page 1), or at minimum cache one scan result per session and show an explicit "not in top 500" affordance instead of a missing card.
++
++### [MOB-09] P2 [MOBILE] Home dashboard pulls up to 500 registrations and 50 challenge participations just to show two counters
++- **Location:** `mobile/screens/drawer/home.tsx:190-202`
++- **Issue:** `loadHome()` fetches `GET /registrations?status=confirmed&limit=500` (`home.tsx:195`) and `GET /challenges/me/participations?limit=50` (`:196`) inside the dashboard's ten-request `Promise.all` to derive the `eventsJoined` and `activeChallenges` counters; on top of that it issues up to three extra `GET /events/:ref` title lookups for recent transactions (`:210-215`).
++- **Impact:** every Home load moves hundreds of registration rows over the wire for a single integer; combined with MOB-08's rank scan, cold Home is ~15-18 HTTP requests (relevant to Q-68's 100 req/min budget).
++- **Minimal fix:** have the backend expose counts (or cap to `limit=1` with `total` from the paginated responses) instead of fetching 500 rows.
++
++### [MOB-10] P2 [MOBILE] Mobile-web build stores the refresh token in `localStorage`
++- **Location:** `mobile/src/api/tokenStorage.ts:12-33,45-58`
++- **Issue:** when `Platform.OS === 'web'` the storage helpers read/write `globalThis.localStorage` (`tokenStorage.ts:14,23-26`) using keys `bgsc_access_token` / `bgsc_refresh_token` (`:4-5`), including the `googleSignInStorage` verifier (`:66-104`). The file otherwise notes SecureStore for native (`:15,28-29`).
++- **Impact:** any XSS in the Expo web target can exfiltrate a long-lived refresh token (and the in-flight PKCE verifier). Native is unaffected (`expo-secure-store`).
++- **Minimal fix:** for web sessions keep tokens in memory only (or HttpOnly cookie session if a web build is shipped); if web is dev-only, gate the localStorage branch behind `__DEV__`.
++
++### [MOB-11] P3 [MOBILE] Notifications inbox never refreshes on focus, and two duplicate 30 s unread pollers exist
++- **Location:** `mobile/screens/profile/notifications.tsx:50-58,115`; `mobile/src/components/AppHeader.tsx:30,49-65`; `mobile/screens/drawer/home.tsx:357-372`
++- **Issue:** the inbox resource is keyed only on `tab` (`notifications.tsx:58`) with no focus effect and no interval; it only reloads on pull-to-refresh (`:115`) or after an in-app action (`:66`). Separately, the unread badge is polled every 30 s in `AppHeader` (`AppHeader.tsx:30,49-65`) and again in Home with a second hand-rolled copy (`home.tsx:357-372`).
++- **Impact:** a member parked on the Notifications screen never sees new items arrive without pulling; the badge query runs twice on screens that combine both (and the two copies can drift out of sync). Cosmetic/low.
++- **Minimal fix:** add the same `useFocusEffect` + 30 s poll to `notifications.tsx`, and delete the Home copy in favour of `AppHeader` (or a shared hook).
++
++### [MOB-12] P3 [MOBILE] Drawer badges/rank are computed once at mount and go stale
+… omitted 59 diff line(s) across 1 additional file(s)/section(s)
+Report written: `/home/rubber_duck/Desktop/Coding/Projects/BGSC/BGSC-platform/BGSC-platform/docs/audit/03c_mobile_frontend_audit_and_edge_cases.md` (137 lines, 13 findings, zero open items).
+
+Finalized content:
+- 4 P1 — profile row navigates EventDetails with wrong param name (`ref` vs `eventId`), `notificationTarget()` same wrong param for EventDetails/TeamJoin, push tap-routing/silent-refresh not wired, EAS profiles point at `.example` hosts.
+- 6 P2 — no EAS projectId + no push retry, keep-signed-in flag lost on token refresh, file fields image-only (no PDF) with no size guard, rank scan capped at 500 + fan-out, Home fetches 500 registrations for a counter, web build puts refresh token in localStorage.
+- 3 P3 — inbox no focus refresh + duplicate 30s pollers, drawer badges stale, Strava module-global callback dedupe.
+
+Remaining verification folded in: token-refresh single-flight, prod API-URL guard, Google PKCE path, polling lifecycles, `useAsyncResource`, registration/delete/OTP guards, route-param matrix — all clean, and the Q-06/13/34/35/51/57/68 hand-off table is filled.
+
+Skipped: re-reading already-inspected files; no app source touched.
+
+--- STDERR ---
+↻ Resumed session 20261228_172723_f144f6 (3 user messages, 71 total messages)
+
+session_id: 20261228_172723_f144f6
