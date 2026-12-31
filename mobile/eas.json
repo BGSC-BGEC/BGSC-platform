@@ -23,12 +23,23 @@
         "EXPO_PUBLIC_API_URL": "https://api-staging.bgec.in"
       }
     },
+    "production-apk": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.bgec.in",
+        "EXPO_PUBLIC_ENABLE_PHONE_OTP": "true"
+      }
+    },
     "production": {
       "android": {
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.bgec.in"
+        "EXPO_PUBLIC_API_URL": "https://api.bgec.in",
+        "EXPO_PUBLIC_ENABLE_PHONE_OTP": "true"
       }
     }
   },

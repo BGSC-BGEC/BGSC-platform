@@ -12,7 +12,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/bgsc-backend
+  IMAGE: ghcr.io/bgsc-bgec/bgsc-backend
   PROJECT: bgsc-staging
   ENV_FILE: /etc/bgsc/backend.staging.env
   COMPOSE_DIR: /srv/bgsc/platform/Backend

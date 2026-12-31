@@ -28,8 +28,12 @@
   - **Use Cloudflare (Free / R2) for:** DNS + DNSSEC, Proxy/CDN (caching public `/uploads/*`), `web/` on Cloudflare Pages Free, incoming Email Routing (`support@`), encrypted off-server backups on R2 (10 GB free tier).
   - **Keep on the Linux VPS (do NOT force onto Cloudflare Workers/D1/KV):** The 13 Express microservices, MongoDB 7, Redis 7 pub/sub, and local `/uploads` volume (moving those to Cloudflare requires a full architecture rewrite or expensive managed DB/Redis).
 
-## 3. Current Project Phase (Updated: 2026-12-29 16:45 IST)
-- **Phase:** **Pre-Launch Fix Batch COMPLETE & Verified (`bgec.in`) — Ready to commit cleanly on `dev`, merge to `main`, provision VPS/accounts, and deploy Launch 1 today (`2026-12-29`) & Play Store target (`2027-01-01`).**
+## 3. Current Project Phase (Updated: 2026-12-31 16:15 IST)
+- **Phase:** **Live Production Provisioning (`bgec.in`) — Stage 1 (Cloudflare Free) & Stage 2 (BigRock `NVMe 8` VPS `64.247.191.169`, AlmaLinux 8.10) COMPLETE; currently in Stage 3 (External Credentials: Zoho ZeptoMail CPaaS, 2Factor.in, Google OAuth, Strava) → Stage 4 (Production `.env` + Deploy Backend).**
+- **Live Hosting State (`bgec.in`):**
+  - **Domain & Cloudflare Free (DONE):** `bgec.in` bought on BigRock India (domestic GST), active on Cloudflare Free (`Full (strict)` SSL/TLS, `support@bgec.in` Email Routing, R2 bucket `bgsc-prod-backups` + Account API Token + 8-day auto-prune + billing alert, `api.bgec.in` A record → `64.247.191.169` DNS-only until post-deploy proxy flip).
+  - **VPS (DONE):** BigRock India Self-Managed `NVMe 8` (`64.247.191.169`, AlmaLinux 8.10, 4 vCPU / 7.5 GiB RAM + 2 GB swap / 196 GB NVMe, domestic GST). Hardened `bgsc` deploy user (`~/.ssh/bgsc_vps_ed25519`), `PermitRootLogin no`, `PasswordAuthentication no`, `firewalld` (`22/80/443` only), Docker CE `26.1.3` + Compose `v2.27.0`, Caddy `v2.11.9` (`httpd_can_network_connect=1`, valid Let's Encrypt TLS cert already issued for `https://api.bgec.in`), `rclone v1.76.1`, repo cloned at `/srv/bgsc/platform`.
+  - **Day-1 Scope Note:** WhatsApp Announcements **skipped for Day 1** (Meta Cloud API does not support WhatsApp Communities; free Expo Push Notifications cover all students on Day 1).
 - **Production Domain:** `bgec.in` (`https://bgec.in` web, `https://api.bgec.in` API gateway, `https://api-staging.bgec.in` staging).
 - **Signed-Off `/grill-me` Decisions (`D-01`–`D-15`, 2026-12-29):**
   - Full Launch 1 scope (`D-01`, `D-09`); 400 concurrent / ~500–1,000 campus users (`D-03`); 6-role ladder without Founder TOTP (`D-08`) + 6-digit email codes (`D-06`).

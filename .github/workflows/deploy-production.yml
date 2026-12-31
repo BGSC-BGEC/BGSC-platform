@@ -12,7 +12,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/bgsc-backend
+  IMAGE: ghcr.io/bgsc-bgec/bgsc-backend
   PROJECT: bgsc-prod
   ENV_FILE: /etc/bgsc/backend.production.env
   COMPOSE_DIR: /srv/bgsc/platform/Backend
@@ -62,6 +62,7 @@ jobs:
           script: |
             set -euo pipefail
             cd "$COMPOSE_DIR"
+            git pull --ff-only origin main
 
             PREV=$(grep -E '^RELEASE_TAG=' "$ENV_FILE" | cut -d= -f2- || true)
             PREV=${PREV:-latest}
