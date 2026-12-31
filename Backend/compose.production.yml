@@ -54,7 +54,6 @@ services:
     environment:
       NODE_ENV: production
       MONGO_URI: ${MONGO_URI:?set MONGO_URI}
-      MONGO_URI: ${MONGO_URI:?set MONGO_URI}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     mem_limit: 320m
     logging: *logging
