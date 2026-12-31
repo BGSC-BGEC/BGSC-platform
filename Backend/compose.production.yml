@@ -53,6 +53,8 @@ services:
       - "127.0.0.1:${GATEWAY_HOST_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
+      MONGO_URI: ${MONGO_URI:?set MONGO_URI}
+      MONGO_URI: ${MONGO_URI:?set MONGO_URI}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     mem_limit: 320m
     logging: *logging
