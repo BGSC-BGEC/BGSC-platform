@@ -1,20 +1,24 @@
 {
   "expo": {
-    "name": "BGSC",
+    "name": "Orbit",
     "slug": "bgsc-platform",
     "version": "1.0.0",
     "scheme": "bgsc",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/images/bgsc-logo.png",
+    "icon": "./assets/images/orbit-icon.png",
     "splash": {
-      "image": "./assets/images/hero-gradient-dark.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#03060F"
+      "image": "./assets/images/orbit-splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0C0F1B"
     },
     "android": {
       "package": "in.bgsc.platform",
-      "versionCode": 1
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/orbit-adaptive-foreground.png",
+        "backgroundColor": "#0C0F1B"
+      }
     },
     "ios": {
       "bundleIdentifier": "in.bgsc.platform",
@@ -27,7 +31,19 @@
       "expo-font",
       "expo-web-browser",
       "expo-sharing",
-      "expo-notifications"
-    ]
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/orbit-notification-icon.png",
+          "color": "#F59E0B"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ecf448d8-d6ab-4ba2-bb21-7c876f1dd8a3"
+      }
+    },
+    "owner": "proj3ct_team_2026"
   }
 }
