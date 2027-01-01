@@ -12,7 +12,7 @@ interface LoginProps {
 }
 
 export const Login: React.FC<LoginProps> = ({
-  title = 'BGSC Admin Console',
+  title = 'BITS Play Admin Console',
   subtitle = 'Coordinators, Core Organizers & Founders Access',
 }) => {
   const [showAccessModal, setShowAccessModal] = useState(false)
@@ -32,7 +32,6 @@ export const Login: React.FC<LoginProps> = ({
 
     try {
       await login(data.email, data.password, data.rememberMe)
-      // Slight delay for celebratory feedback before navigation
       await new Promise((resolve) => setTimeout(resolve, 600))
       const from = routeState?.from
       const returnPath = from ? from.pathname + (from.search ?? '') : '/dashboard'
@@ -71,7 +70,6 @@ export const Login: React.FC<LoginProps> = ({
         onClearError={() => setErrorMessage(null)}
         onBackToLanding={() => navigate('/')}
         onSignUp={() => setShowAccessModal(true)}
-        glassVariant="default"
       />
 
       {/* Request Access Info Modal */}
@@ -103,29 +101,29 @@ export const Login: React.FC<LoginProps> = ({
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white">Privileged Campus Access</h3>
-                  <p className="text-xs text-amber-300/80">Coordinators & Staff Only</p>
+                  <p className="text-xs text-amber-300/80">Coordinators &amp; Staff Only</p>
                 </div>
               </div>
 
               <div className="space-y-3 text-xs sm:text-[13px] text-neutral-300 leading-relaxed mb-6">
                 <p>
-                  The <strong className="text-white">BGSC Admin Console</strong> is restricted to verified event coordinators, founding team members, and tournament managers.
+                  The <strong className="text-white">BITS Play Admin Console</strong> is restricted to verified event coordinators, founding team members, and tournament managers.
                 </p>
                 <p>
-                  If you are leading an upcoming collegiate esports tournament, sports cup, or live player auction, contact the campus founders committee with your department details to receive your access credentials.
+                  If you are leading an upcoming collegiate esports tournament, sports cup, or live player auction, contact the BGEC / BGSC committee with your club details to receive access credentials.
                 </p>
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5 text-xs text-neutral-200">
                   <Mail className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                  <span>founders@bgsc.in &bull; Student Council Block #4</span>
+                  <span>support@bgec.in &bull; BITS Pilani Goa Campus</span>
                 </div>
               </div>
 
               <div className="flex gap-2.5">
                 <a
-                  href="mailto:founders@bgsc.in?subject=BGSC%20console%20access%20request"
+                  href="mailto:support@bgec.in?subject=BITS%20Play%20console%20access%20request"
                   className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs uppercase tracking-wider transition-colors text-center"
                 >
-                  Email founders
+                  Email Support
                 </a>
                 <button
                   type="button"

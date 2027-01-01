@@ -20,22 +20,29 @@ import {
   Megaphone,
   Gavel,
   Users as UsersIcon,
-  Sparkles,
   Command,
+  SlidersHorizontal,
+  Image as ImageIcon,
+  MessageSquare,
+  Award,
+  Crown,
+  Target,
+  CheckCheck,
 } from 'lucide-react'
 
 const PAGE_META: Record<string, { title: string; category: string; icon: React.ComponentType<{ className?: string }> }> = {
-  dashboard:    { title: 'Dashboard',             category: 'Overview',   icon: Layers },
-  events:       { title: 'Events & Tournaments', category: 'Competition',icon: Calendar },
-  announcements:{ title: 'Announcements',         category: 'Broadcasts', icon: Megaphone },
-  users:        { title: 'Users Directory',       category: 'Community',  icon: UsersIcon },
-  tournaments:  { title: 'Tournaments & Brackets',category: 'Competition',icon: Trophy },
-  auction:      { title: 'Auctions Console',      category: 'Marketplace',icon: Gavel },
-  media:        { title: 'Media Library',         category: 'Assets',     icon: Layers },
-  leaderboard:  { title: 'Leaderboards & Points', category: 'Rankings',   icon: Trophy },
-  challenges:   { title: 'Challenges',            category: 'Activities', icon: Sparkles },
-  'hall-of-fame':{ title: 'Hall of Fame',         category: 'Heritage',   icon: Trophy },
-  feedback:     { title: 'Feedback & Support',    category: 'System',     icon: Layers },
+  dashboard:     { title: 'Dashboard',             category: 'Overview',    icon: Layers },
+  events:        { title: 'Events & Tournaments',  category: 'Competition', icon: Calendar },
+  announcements: { title: 'Announcements',         category: 'Broadcasts',  icon: Megaphone },
+  users:         { title: 'Users Directory',       category: 'Community',   icon: UsersIcon },
+  tournaments:   { title: 'Tournaments & Brackets',category: 'Competition', icon: Trophy },
+  auction:       { title: 'Auctions Console',      category: 'Marketplace', icon: Gavel },
+  media:         { title: 'Media Library',         category: 'Assets',      icon: ImageIcon },
+  leaderboard:   { title: 'Leaderboards & Points', category: 'Rankings',    icon: Award },
+  'points-rules':{ title: 'Points Rules',          category: 'Rankings',    icon: SlidersHorizontal },
+  challenges:    { title: 'Challenges',            category: 'Activities',  icon: Target },
+  'hall-of-fame':{ title: 'Hall of Fame',          category: 'Heritage',    icon: Crown },
+  feedback:      { title: 'Feedback & Support',    category: 'System',      icon: MessageSquare },
 }
 
 const NOTIFICATIONS = [
@@ -44,14 +51,153 @@ const NOTIFICATIONS = [
   { id: '3', title: 'Inclement weather notice published to feed', time: '1h ago', unread: false },
 ]
 
-const QUICK_LINKS = [
-  { label: 'Dashboard', path: '/dashboard', icon: Layers },
-  { label: 'Tournaments', path: '/tournaments', icon: Trophy },
-  { label: 'Announcements', path: '/announcements', icon: Megaphone },
-  { label: 'Users Directory', path: '/users', icon: UsersIcon },
-  { label: 'Live Auction', path: '/auction', icon: Gavel },
-  { label: 'Leaderboard', path: '/leaderboard', icon: Trophy },
+interface SearchEntry {
+  id: string
+  label: string
+  description: string
+  group: 'Pages' | 'Actions'
+  path?: string
+  icon: React.ComponentType<{ className?: string }>
+  keywords: string[]
+}
+
+const SEARCH_PAGES: SearchEntry[] = [
+  {
+    id: 'page-dashboard',
+    label: 'Dashboard',
+    description: 'Overview stats, recent activity, quick metrics',
+    group: 'Pages',
+    path: '/dashboard',
+    icon: Layers,
+    keywords: ['home', 'overview', 'stats', 'analytics', 'summary', 'metrics', 'kpi'],
+  },
+  {
+    id: 'page-events',
+    label: 'Events',
+    description: 'Create, schedule, and manage events and registrations',
+    group: 'Pages',
+    path: '/events',
+    icon: Calendar,
+    keywords: ['event', 'schedule', 'registration', 'attendance', 'create', 'calendar', 'forms', 'venue'],
+  },
+  {
+    id: 'page-announcements',
+    label: 'Announcements',
+    description: 'Broadcast notices and updates to members',
+    group: 'Pages',
+    path: '/announcements',
+    icon: Megaphone,
+    keywords: ['notice', 'broadcast', 'post', 'news', 'update', 'alert', 'message', 'whatsapp', 'feed'],
+  },
+  {
+    id: 'page-users',
+    label: 'Users Directory',
+    description: 'Members, roles, permissions, and account management',
+    group: 'Pages',
+    path: '/users',
+    icon: UsersIcon,
+    keywords: ['user', 'member', 'account', 'role', 'permission', 'coordinator', 'core', 'founder', 'profile', 'ban', 'directory'],
+  },
+  {
+    id: 'page-tournaments',
+    label: 'Tournaments',
+    description: 'Brackets, fixtures, match scores, and standings',
+    group: 'Pages',
+    path: '/tournaments',
+    icon: Trophy,
+    keywords: ['tournament', 'bracket', 'match', 'score', 'fixture', 'standings', 'team', 'knockout', 'results'],
+  },
+  {
+    id: 'page-auction',
+    label: 'Auctions',
+    description: 'Live player lots, team purses, and bidding controls',
+    group: 'Pages',
+    path: '/auction',
+    icon: Gavel,
+    keywords: ['auction', 'lot', 'bid', 'purse', 'player', 'team', 'live', 'bidding', 'sale'],
+  },
+  {
+    id: 'page-media',
+    label: 'Media Library',
+    description: 'Albums, photos, uploads, and gallery assets',
+    group: 'Pages',
+    path: '/media',
+    icon: ImageIcon,
+    keywords: ['media', 'photo', 'image', 'album', 'gallery', 'upload', 'assets', 'video', 'file'],
+  },
+  {
+    id: 'page-leaderboard',
+    label: 'Leaderboards',
+    description: 'Rankings, podiums, points ledger, and adjustments',
+    group: 'Pages',
+    path: '/leaderboard',
+    icon: Award,
+    keywords: ['leaderboard', 'ranking', 'points', 'podium', 'ledger', 'score', 'csv', 'export', 'adjustment', 'standings'],
+  },
+  {
+    id: 'page-points-rules',
+    label: 'Points Rules',
+    description: 'Configure automated point awards and scoring rules',
+    group: 'Pages',
+    path: '/points-rules',
+    icon: SlidersHorizontal,
+    keywords: ['points', 'rule', 'scoring', 'reward', 'multiplier', 'config', 'settings', 'weight'],
+  },
+  {
+    id: 'page-challenges',
+    label: 'Challenges',
+    description: 'Active challenges, participation, and Strava sync',
+    group: 'Pages',
+    path: '/challenges',
+    icon: Target,
+    keywords: ['challenge', 'strava', 'fitness', 'activity', 'participation', 'quest', 'streak', 'goal'],
+  },
+  {
+    id: 'page-hall-of-fame',
+    label: 'Hall of Fame',
+    description: 'Past winners, legends, and curated honors',
+    group: 'Pages',
+    path: '/hall-of-fame',
+    icon: Crown,
+    keywords: ['hall', 'fame', 'hof', 'winner', 'champion', 'legend', 'award', 'heritage', 'archive'],
+  },
+  {
+    id: 'page-feedback',
+    label: 'Feedback & Support',
+    description: 'Member tickets, contact messages, and bug reports',
+    group: 'Pages',
+    path: '/feedback',
+    icon: MessageSquare,
+    keywords: ['feedback', 'support', 'ticket', 'contact', 'bug', 'report', 'issue', 'help', 'inbox'],
+  },
 ]
+
+function scoreSearchEntry(entry: SearchEntry, query: string): number {
+  const q = query.toLowerCase().trim()
+  if (!q) return 1
+
+  const tokens = q.split(/\s+/).filter(Boolean)
+  const label = entry.label.toLowerCase()
+  const desc = entry.description.toLowerCase()
+  const keywords = entry.keywords.join(' ').toLowerCase()
+  const haystack = `${label} ${desc} ${keywords} ${entry.path ?? ''}`
+
+  if (!tokens.every((t) => haystack.includes(t))) return 0
+
+  let score = 0
+  if (label === q) score += 100
+  else if (label.startsWith(q)) score += 60
+  else if (label.includes(q)) score += 35
+
+  for (const t of tokens) {
+    if (label.startsWith(t)) score += 15
+    else if (label.includes(t)) score += 10
+    if (entry.keywords.some((k) => k === t)) score += 12
+    else if (entry.keywords.some((k) => k.startsWith(t))) score += 6
+    if (desc.includes(t)) score += 2
+  }
+  return score
+}
 
 export const Header: React.FC = () => {
   const { user, logout } = useAuthStore()
@@ -62,6 +208,15 @@ export const Header: React.FC = () => {
 
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [recentPaths, setRecentPaths] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('bgsc_recent_pages')
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isNotifOpen, setIsNotifOpen] = useState(false)
   const [notifications, setNotifications] = useState(NOTIFICATIONS)
@@ -69,10 +224,26 @@ export const Header: React.FC = () => {
   const profileRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   const segment = location.pathname.replace('/', '').trim()
   const meta = PAGE_META[segment] ?? { title: 'Admin Console', category: 'Platform', icon: Layers }
   const PageIcon = meta.icon
+
+  // Track recently visited pages for quick jumping in Ctrl+K
+  useEffect(() => {
+    const path = location.pathname
+    if (!SEARCH_PAGES.some((p) => p.path === path)) return
+    setRecentPaths((prev) => {
+      const next = [path, ...prev.filter((p) => p !== path)].slice(0, 4)
+      try {
+        localStorage.setItem('bgsc_recent_pages', JSON.stringify(next))
+      } catch {
+        // Ignore storage errors
+      }
+      return next
+    })
+  }, [location.pathname])
 
   // Global Ctrl+K / Cmd+K shortcut listener
   useEffect(() => {
@@ -94,11 +265,20 @@ export const Header: React.FC = () => {
   // Focus search input when modal opens
   useEffect(() => {
     if (isSearchOpen) {
+      setActiveIndex(0)
       setTimeout(() => searchInputRef.current?.focus({ preventScroll: true }), 50)
     } else {
       setSearchQuery('')
+      setActiveIndex(0)
     }
   }, [isSearchOpen])
+
+  // Keep active item visible when moving with arrow keys
+  useEffect(() => {
+    if (isSearchOpen) {
+      itemRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [activeIndex, isSearchOpen])
 
   // Click outside listener for dropdowns
   useEffect(() => {
@@ -126,9 +306,85 @@ export const Header: React.FC = () => {
 
   const unreadCount = notifications.filter((n) => n.unread).length
 
-  const filteredQuickLinks = QUICK_LINKS.filter((item) =>
-    item.label.toLowerCase().includes(searchQuery.toLowerCase().trim())
-  )
+  const actionEntries: SearchEntry[] = [
+    {
+      id: 'action-theme',
+      label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+      description: 'Toggle console appearance theme',
+      group: 'Actions',
+      icon: theme === 'dark' ? Sun : Moon,
+      keywords: ['theme', 'dark', 'light', 'mode', 'appearance', 'color'],
+    },
+    ...(unreadCount > 0
+      ? [
+          {
+            id: 'action-mark-read',
+            label: 'Mark all notifications read',
+            description: `Clear ${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`,
+            group: 'Actions' as const,
+            icon: CheckCheck,
+            keywords: ['notification', 'notifications', 'read', 'clear', 'unread', 'bell'],
+          },
+        ]
+      : []),
+    {
+      id: 'action-logout',
+      label: 'Sign out',
+      description: 'Log out of the admin console',
+      group: 'Actions',
+      icon: LogOut,
+      keywords: ['logout', 'signout', 'sign out', 'exit', 'leave'],
+    },
+  ]
+
+  const rankedResults = [...SEARCH_PAGES, ...actionEntries]
+    .map((entry) => ({ entry, score: scoreSearchEntry(entry, searchQuery) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ entry }) => entry)
+
+  const pageResults = rankedResults.filter((e) => e.group === 'Pages')
+  const actionResults = rankedResults.filter((e) => e.group === 'Actions')
+
+  // When search is empty, surface recently visited pages first (excluding current page)
+  const recentEntries = !searchQuery.trim()
+    ? recentPaths
+        .filter((p) => p !== location.pathname)
+        .map((p) => SEARCH_PAGES.find((e) => e.path === p))
+        .filter((e): e is SearchEntry => Boolean(e))
+        .slice(0, 3)
+    : []
+  const recentIds = new Set(recentEntries.map((e) => e.id))
+  const remainingPageResults = recentEntries.length
+    ? pageResults.filter((e) => !recentIds.has(e.id))
+    : pageResults
+  const orderedResults = [...recentEntries, ...remainingPageResults, ...actionResults]
+
+  const runSearchEntry = (entry: SearchEntry) => {
+    setIsSearchOpen(false)
+    if (entry.path) {
+      navigate(entry.path)
+      return
+    }
+    if (entry.id === 'action-theme') toggleTheme()
+    else if (entry.id === 'action-mark-read') markAllRead()
+    else if (entry.id === 'action-logout') handleLogout()
+  }
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActiveIndex((prev) => (orderedResults.length ? (prev + 1) % orderedResults.length : 0))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveIndex((prev) =>
+        orderedResults.length ? (prev - 1 + orderedResults.length) % orderedResults.length : 0
+      )
+    } else if (e.key === 'Enter' && orderedResults[activeIndex]) {
+      e.preventDefault()
+      runSearchEntry(orderedResults[activeIndex])
+    }
+  }
 
   const roleName = user?.role ?? 'coordinator'
   const isFounder = roleName === 'founder'
@@ -145,24 +401,24 @@ export const Header: React.FC = () => {
               type="button"
               onClick={toggleMobileOpen}
               aria-label="Open sidebar drawer"
-              className="flex md:hidden p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground bg-muted/30 transition-colors cursor-pointer"
+              className="flex md:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
 
             {/* Breadcrumb path */}
             <div className="flex items-center gap-1.5 text-xs select-none min-w-0">
-              <span className="hidden sm:inline font-mono font-medium text-muted-foreground/80 hover:text-foreground transition-colors cursor-default">
-                BGSC
+              <span className="hidden sm:inline font-medium text-muted-foreground/75">
+                BITS Play
               </span>
-              <span className="hidden sm:inline text-muted-foreground/40 font-mono">/</span>
-              <span className="hidden lg:inline text-muted-foreground/80 font-medium">
+              <span className="hidden sm:inline text-muted-foreground/40">/</span>
+              <span className="hidden lg:inline text-muted-foreground/75 font-medium">
                 {meta.category}
               </span>
-              <span className="hidden lg:inline text-muted-foreground/40 font-mono">/</span>
+              <span className="hidden lg:inline text-muted-foreground/40">/</span>
 
-              {/* Active Page Pill */}
-              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/40 border border-border/80 text-foreground font-semibold text-xs tracking-tight truncate shadow-2xs">
+              {/* Active Page */}
+              <div className="inline-flex items-center gap-1.5 text-foreground font-semibold text-xs tracking-tight truncate">
                 <PageIcon className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                 <span className="truncate">{meta.title}</span>
               </div>
@@ -174,35 +430,26 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="w-full flex items-center justify-between gap-3 px-3.5 py-1.5 text-xs text-muted-foreground bg-muted/35 hover:bg-muted/60 border border-border/80 hover:border-border rounded-lg transition-all duration-150 cursor-pointer group shadow-2xs"
+              className="w-full flex items-center justify-between gap-3 px-3 py-1.5 text-xs text-muted-foreground bg-muted/40 hover:bg-muted/65 rounded-md transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Search className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
                 <span className="truncate">Search platform or jump to...</span>
               </div>
-              <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground/80 shadow-2xs group-hover:border-foreground/30">
+              <kbd className="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-mono text-muted-foreground/70">
                 <Command className="w-2.5 h-2.5" /> K
               </kbd>
             </button>
           </div>
 
-          {/* ── Right: Telemetry, Theme, Notifications & Profile ──── */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Live Gateway Pill (Large Screens) */}
-            <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/80 bg-muted/20 text-[11px] font-mono text-muted-foreground">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
-              </span>
-              <span>Gateway 14ms</span>
-            </div>
-
+          {/* ── Right: Theme, Notifications & Profile ─────────────── */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* Mobile Search Button */}
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
               aria-label="Open search"
-              className="flex md:hidden p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground bg-muted/30 transition-colors cursor-pointer"
+              className="flex md:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -212,12 +459,12 @@ export const Header: React.FC = () => {
               type="button"
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="w-8 h-8 rounded-lg flex items-center justify-center border border-border bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-2xs"
+              className="w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-amber-400 transition-transform duration-200 rotate-0 hover:rotate-45" />
+                <Sun className="w-4 h-4 text-amber-400" />
               ) : (
-                <Moon className="w-3.5 h-3.5 text-foreground transition-transform duration-200 rotate-0 hover:-rotate-12" />
+                <Moon className="w-4 h-4 text-foreground" />
               )}
             </button>
 
@@ -227,11 +474,11 @@ export const Header: React.FC = () => {
                 type="button"
                 onClick={() => setIsNotifOpen((prev) => !prev)}
                 aria-label="Notifications"
-                className="w-8 h-8 rounded-lg flex items-center justify-center border border-border bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer relative shadow-2xs"
+                className="w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer relative"
               >
-                <Bell className="w-3.5 h-3.5" />
+                <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-background animate-pulse" />
+                  <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-orange-500 ring-2 ring-background" />
                 )}
               </button>
 
@@ -309,7 +556,7 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsProfileOpen((prev) => !prev)}
-                className="flex items-center gap-2 p-1 sm:px-2.5 sm:py-1 rounded-xl border border-border/80 hover:border-border bg-muted/30 hover:bg-muted/60 transition-all cursor-pointer shadow-2xs group"
+                className="flex items-center gap-2 p-1 sm:px-2 sm:py-1 rounded-md hover:bg-muted/50 transition-colors cursor-pointer group"
               >
                 {/* User Avatar with gradient border */}
                 <div
@@ -347,9 +594,9 @@ export const Header: React.FC = () => {
                     <p className="text-[10px] text-muted-foreground font-mono truncate">
                       {user?.email ?? 'admin@bgsc.campus'}
                     </p>
-                    <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider border border-border bg-muted/50 text-foreground">
+                    <div className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                       <Shield className="w-2.5 h-2.5 text-orange-500" />
-                      <span>{roleName} permission</span>
+                      <span>{roleName}</span>
                     </div>
                   </div>
 
@@ -408,71 +655,210 @@ export const Header: React.FC = () => {
             onClick={() => setIsSearchOpen(false)}
           >
             <div
-              className="w-full max-w-lg rounded-2xl border border-border bg-card dark:bg-[#0d0d0d] shadow-2xl overflow-hidden"
+              className="w-full max-w-lg rounded-xl border border-border bg-card dark:bg-[#0d0d0d] shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Search Input Bar */}
-              <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border bg-muted/15">
-                <Search className="w-4 h-4 text-orange-500 shrink-0" />
+              <div className="flex items-center gap-3.5 px-5 py-4 border-b border-border">
+                <Search className="w-4 h-4 text-muted-foreground shrink-0" />
                 <input
                   ref={searchInputRef}
                   type="text"
-                  placeholder="Type a destination or search..."
+                  data-plain-input
+                  placeholder="Search pages, keywords, or actions..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value)
+                    setActiveIndex(0)
+                  }}
+                  onKeyDown={handleSearchKeyDown}
+                  className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none border-0 p-0"
                 />
-                <kbd className="text-[10px] font-mono text-muted-foreground border border-border rounded px-1.5 py-0.5">
+                <kbd className="text-[11px] font-mono text-muted-foreground/70 shrink-0">
                   ESC
                 </kbd>
               </div>
 
-              {/* Quick Navigation Results */}
-              <div className="p-2 max-h-80 overflow-y-auto">
-                <div className="px-3 py-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                  Navigation & Actions
-                </div>
-                <ul className="space-y-0.5">
-                  {filteredQuickLinks.map((item) => {
-                    const Icon = item.icon
-                    return (
-                      <li key={item.path}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsSearchOpen(false)
-                            navigate(item.path)
-                          }}
-                          className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer text-left group"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <Icon className="w-4 h-4 text-muted-foreground group-hover:text-orange-500 transition-colors" />
-                            <span className="font-medium text-foreground">{item.label}</span>
-                          </div>
-                          <span className="text-[10px] font-mono text-muted-foreground opacity-60 group-hover:opacity-100">
-                            Jump →
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+              {/* Search Results */}
+              <div className="px-3 py-3 max-h-96 overflow-y-auto space-y-3">
+                {recentEntries.length > 0 && (
+                  <div>
+                    <div className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
+                      Recent
+                    </div>
+                    <ul className="space-y-0.5">
+                      {recentEntries.map((item, idx) => {
+                        const Icon = item.icon
+                        const isActive = idx === activeIndex
+                        return (
+                          <li key={`recent-${item.id}`}>
+                            <button
+                              ref={(el) => {
+                                itemRefs.current[idx] = el
+                              }}
+                              type="button"
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              onClick={() => runSearchEntry(item)}
+                              className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                                isActive ? 'bg-muted/70 text-foreground' : 'text-muted-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Icon
+                                  className={`w-4 h-4 shrink-0 transition-colors ${
+                                    isActive ? 'text-orange-500' : 'text-muted-foreground'
+                                  }`}
+                                />
+                                <span className="text-sm font-medium text-foreground truncate">
+                                  {item.label}
+                                </span>
+                              </div>
+                              <span
+                                className={`text-xs text-muted-foreground shrink-0 transition-opacity ${
+                                  isActive ? 'opacity-100' : 'opacity-0'
+                                }`}
+                              >
+                                →
+                              </span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
 
-                {filteredQuickLinks.length === 0 && (
-                  <div className="py-8 text-center text-xs text-muted-foreground">
+                {remainingPageResults.length > 0 && (
+                  <div>
+                    <div className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
+                      Pages
+                    </div>
+                    <ul className="space-y-0.5">
+                      {remainingPageResults.map((item, offset) => {
+                        const idx = recentEntries.length + offset
+                        const Icon = item.icon
+                        const isActive = idx === activeIndex
+                        return (
+                          <li key={item.id}>
+                            <button
+                              ref={(el) => {
+                                itemRefs.current[idx] = el
+                              }}
+                              type="button"
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              onClick={() => runSearchEntry(item)}
+                              className={`w-full flex items-center justify-between gap-3 px-2.5 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
+                                isActive ? 'bg-muted/70 text-foreground' : 'text-muted-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Icon
+                                  className={`w-4 h-4 shrink-0 transition-colors ${
+                                    isActive ? 'text-orange-500' : 'text-muted-foreground'
+                                  }`}
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium text-foreground truncate">
+                                    {item.label}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground truncate">
+                                    {item.description}
+                                  </div>
+                                </div>
+                              </div>
+                              <span
+                                className={`text-xs text-muted-foreground shrink-0 transition-opacity ${
+                                  isActive ? 'opacity-100' : 'opacity-0'
+                                }`}
+                              >
+                                →
+                              </span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                {actionResults.length > 0 && (
+                  <div>
+                    <div className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
+                      Actions
+                    </div>
+                    <ul className="space-y-0.5">
+                      {actionResults.map((item, offset) => {
+                        const idx = recentEntries.length + remainingPageResults.length + offset
+                        const Icon = item.icon
+                        const isActive = idx === activeIndex
+                        return (
+                          <li key={item.id}>
+                            <button
+                              ref={(el) => {
+                                itemRefs.current[idx] = el
+                              }}
+                              type="button"
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              onClick={() => runSearchEntry(item)}
+                              className={`w-full flex items-center justify-between gap-3 px-2.5 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
+                                isActive ? 'bg-muted/70 text-foreground' : 'text-muted-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Icon
+                                  className={`w-4 h-4 shrink-0 transition-colors ${
+                                    isActive ? 'text-orange-500' : 'text-muted-foreground'
+                                  }`}
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium text-foreground truncate">
+                                    {item.label}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground truncate">
+                                    {item.description}
+                                  </div>
+                                </div>
+                              </div>
+                              <span
+                                className={`text-xs text-muted-foreground shrink-0 transition-opacity ${
+                                  isActive ? 'opacity-100' : 'opacity-0'
+                                }`}
+                              >
+                                ↵
+                              </span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                {orderedResults.length === 0 && (
+                  <div className="py-10 text-center text-sm text-muted-foreground">
                     No matches found for "{searchQuery}"
                   </div>
                 )}
               </div>
 
               {/* Footer Shortcut Hints */}
-              <div className="px-4 py-2 border-t border-border bg-muted/20 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-                <span>Navigation Shortcut</span>
-                <div className="flex items-center gap-2">
-                  <span>Navigate</span>
-                  <kbd className="px-1 py-0.5 bg-background border border-border rounded text-[10px]">↵</kbd>
-                  <span>Close</span>
-                  <kbd className="px-1 py-0.5 bg-background border border-border rounded text-[10px]">esc</kbd>
+              <div className="px-5 py-3 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground/80">
+                <span>
+                  {orderedResults.length} result{orderedResults.length === 1 ? '' : 's'}
+                </span>
+                <div className="flex items-center gap-4">
+                  <span className="inline-flex items-center gap-1.5">
+                    <kbd className="font-mono text-[10px] text-foreground/80">↑↓</kbd>
+                    <span>Move</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <kbd className="font-mono text-[10px] text-foreground/80">↵</kbd>
+                    <span>Open</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <kbd className="font-mono text-[10px] text-foreground/80">esc</kbd>
+                    <span>Close</span>
+                  </span>
                 </div>
               </div>
             </div>

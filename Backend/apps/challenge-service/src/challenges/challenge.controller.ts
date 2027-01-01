@@ -33,7 +33,7 @@ export const update = wrap(async (req: Request, res: Response) => {
     res.json(present(challenge, { revealBrief: true }));
 });
 
-const transitionHandler = (verb: 'activate' | 'complete' | 'archive') =>
+const transitionHandler = (verb: 'activate' | 'complete' | 'archive' | 'unarchive') =>
     wrap(async (req: Request, res: Response) => {
         const challenge = await catalog.transition(req.params.id as string, verb, actorOf(res));
         res.json(present(challenge, { revealBrief: true }));
@@ -42,6 +42,7 @@ const transitionHandler = (verb: 'activate' | 'complete' | 'archive') =>
 export const activate = transitionHandler('activate');
 export const complete = transitionHandler('complete');
 export const archive = transitionHandler('archive');
+export const unarchive = transitionHandler('unarchive');
 
 export const remove = wrap(async (req: Request, res: Response) => {
     await catalog.softDelete(req.params.id as string, actorOf(res));

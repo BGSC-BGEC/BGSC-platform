@@ -82,6 +82,7 @@ challengeRoutes.delete('/:id', requireActiveUser(UserRole.COORDINATOR), validate
 challengeRoutes.post('/:id/activate', requireActiveUser(UserRole.CORE), validate({ params: IdParams }), c.activate);
 challengeRoutes.post('/:id/complete', requireActiveUser(UserRole.CORE), validate({ params: IdParams }), c.complete);
 challengeRoutes.post('/:id/archive', requireActiveUser(UserRole.CORE), validate({ params: IdParams }), c.archive);
+challengeRoutes.post('/:id/unarchive', requireActiveUser(UserRole.CORE), validate({ params: IdParams }), c.unarchive);
 
 challengeRoutes.post('/:id/accept', requireActiveUser(UserRole.GUEST), validate({ params: IdParams, body: AcceptBody }), c.accept);
 // No rank floor here either: a 403 would tell a stranger the queue exists and that they merely

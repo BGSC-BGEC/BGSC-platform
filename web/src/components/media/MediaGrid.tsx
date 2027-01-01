@@ -10,8 +10,11 @@ import {
   CheckCircle2,
   AlertCircle,
   Inbox,
+  Copy,
+  Link as LinkIcon,
 } from 'lucide-react'
 import type { MediaCategory, MediaItem, MediaStatus } from '../../types/media'
+import { ContextMenu, copyText, useContextMenu } from '../ui/context-menu'
 
 export interface MediaGridProps {
   items: MediaItem[]
@@ -114,6 +117,43 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
   onSelectItem,
   onDeleteItem,
 }) => {
+  const { menu, openMenu, closeMenu } = useContextMenu<MediaItem>()
+
+  const contextMenuNode = menu ? (
+    <ContextMenu
+      x={menu.x}
+      y={menu.y}
+      header={menu.data.original_filename}
+      onClose={closeMenu}
+      items={[
+        { label: 'Inspect Media', icon: Eye, onSelect: () => onSelectItem(menu.data) },
+        {
+          label: 'Open in New Tab',
+          icon: ExternalLink,
+          onSelect: () => window.open(menu.data.url, '_blank', 'noopener,noreferrer'),
+        },
+        { type: 'separator' },
+        { label: 'Copy File URL', icon: LinkIcon, onSelect: () => copyText(menu.data.url) },
+        { label: 'Copy Filename', icon: Copy, onSelect: () => copyText(menu.data.original_filename) },
+        { type: 'separator' },
+        {
+          label: 'Delete Asset',
+          icon: Trash2,
+          destructive: true,
+          onSelect: () => {
+            if (
+              confirm(
+                `Delete asset "${menu.data.original_filename}"? This action cannot be undone.`
+              )
+            ) {
+              onDeleteItem(menu.data.id)
+            }
+          },
+        },
+      ]}
+    />
+  ) : null
+
   if (items.length === 0) {
     return (
       <div className="bg-card rounded-2xl border border-border py-16 text-center space-y-2">
@@ -131,13 +171,15 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
   // 1. Grid Mode
   if (viewMode === 'grid') {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            onClick={() => onSelectItem(item)}
-            className="group relative bg-card rounded-2xl border border-border overflow-hidden shadow-xs hover:border-primary/40 transition-all cursor-pointer flex flex-col"
-          >
+      <>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => onSelectItem(item)}
+              onContextMenu={(e) => openMenu(e, item)}
+              className="group relative bg-card rounded-2xl border border-border overflow-hidden shadow-xs hover:border-primary/40 transition-all cursor-pointer flex flex-col"
+            >
             {/* Visual Thumbnail Stage */}
             <div className="relative aspect-video bg-muted/40 overflow-hidden flex items-center justify-center">
               {item.media_type === 'video' ? (
@@ -229,7 +271,9 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
             </div>
           </div>
         ))}
-      </div>
+        </div>
+        {contextMenuNode}
+      </>
     )
   }
 
@@ -256,6 +300,7 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
                 key={item.id}
                 className="hover:bg-muted/40 transition-colors cursor-pointer"
                 onClick={() => onSelectItem(item)}
+                onContextMenu={(e) => openMenu(e, item)}
               >
                 {/* Thumbnail */}
                 <td className="py-2.5 px-4">
@@ -372,6 +417,7 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
           </tbody>
         </table>
       </div>
+      {contextMenuNode}
     </div>
   )
 }

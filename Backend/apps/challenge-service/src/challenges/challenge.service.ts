@@ -262,6 +262,7 @@ const TRANSITIONS = {
     activate: { from: ['draft'], to: 'active' },
     complete: { from: ['active'], to: 'completed' },
     archive: { from: ['draft', 'active', 'completed'], to: 'archived' },
+    unarchive: { from: ['archived'], to: 'draft' },
 } as const;
 
 export async function transition(
@@ -287,7 +288,7 @@ export async function transition(
 
     await recordAudit({
         actor_id: actor.id,
-        action: `challenge.${to}`,
+        action: verb === 'unarchive' ? 'challenge.unarchived' : `challenge.${to}`,
         target_type: 'challenge',
         target_id: id,
         new_value: { status: to },

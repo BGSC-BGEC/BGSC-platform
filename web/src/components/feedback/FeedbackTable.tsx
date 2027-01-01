@@ -7,7 +7,11 @@ import {
   Paperclip,
   Trophy,
   Inbox,
+  Copy,
+  Eye,
+  Mail,
 } from 'lucide-react'
+import { ContextMenu, copyText, useContextMenu } from '../ui/context-menu'
 import type {
   FeedbackCategory,
   FeedbackSeverity,
@@ -134,6 +138,8 @@ export const FeedbackTable: React.FC<FeedbackTableProps> = ({
   onSelectTicket,
   selectedTicketId,
 }) => {
+  const { menu, openMenu, closeMenu } = useContextMenu<FeedbackTicket>()
+
   return (
     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-xs">
       <div className="overflow-x-auto">
@@ -174,6 +180,7 @@ export const FeedbackTable: React.FC<FeedbackTableProps> = ({
                   <tr
                     key={ticket.id || ticket.ticket_no || idx}
                     onClick={() => onSelectTicket(ticket)}
+                    onContextMenu={(e) => openMenu(e, ticket)}
                     className={`transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-primary/10 border-l-2 border-l-primary font-medium'
@@ -286,6 +293,24 @@ export const FeedbackTable: React.FC<FeedbackTableProps> = ({
           </tbody>
         </table>
       </div>
+
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          header={`${menu.data.ticket_no} · ${menu.data.subject}`}
+          onClose={closeMenu}
+          items={[
+            { label: 'Open Ticket', icon: Eye, onSelect: () => onSelectTicket(menu.data) },
+            { type: 'separator' },
+            { label: 'Copy Ticket #', icon: Copy, onSelect: () => copyText(menu.data.ticket_no) },
+            { label: 'Copy Subject', icon: Copy, onSelect: () => copyText(menu.data.subject) },
+            ...(menu.data.contact_email
+              ? [{ label: 'Copy Contact Email', icon: Mail, onSelect: () => copyText(menu.data.contact_email!) }]
+              : []),
+          ]}
+        />
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import {
   Flame,
   CheckCircle,
   Archive,
+  ArchiveRestore,
   Trash2,
   ClipboardCheck,
   X,
@@ -29,6 +30,7 @@ export const Challenges: React.FC = () => {
 
   const [challenges, setChallenges] = useState<ChallengeItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const [statusFilter, setStatusFilter] = useState<string>('active')
@@ -106,27 +108,41 @@ export const Challenges: React.FC = () => {
   }
 
   const handleTransition = async (
-    id: string,
-    verb: 'activate' | 'complete' | 'archive'
+    challenge: ChallengeItem,
+    verb: 'activate' | 'complete' | 'archive' | 'unarchive'
   ) => {
+    if (
+      verb === 'archive' &&
+      !window.confirm(
+        `Archive "${challenge.title}"? Members won't see it in the list or submit new proof until it's restored.`
+      )
+    ) {
+      return
+    }
+    setBusyId(challenge.id)
     setError(null)
     try {
-      await challengeService.transitionChallenge(id, verb)
+      await challengeService.transitionChallenge(challenge.id, verb)
       await fetchChallenges()
     } catch (err) {
       setError(
         err instanceof Error ? err.message : `Failed to ${verb} challenge`
       )
+    } finally {
+      setBusyId(null)
     }
   }
 
   const handleDelete = async (id: string) => {
+    setBusyId(id)
     setError(null)
     try {
       await challengeService.deleteChallenge(id)
       setChallenges((prev) => prev.filter((c) => c.id !== id))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete challenge')
+    } finally {
+      setBusyId(null)
     }
   }
 
@@ -261,8 +277,9 @@ export const Challenges: React.FC = () => {
                         {c.status === 'draft' && (
                           <button
                             type="button"
-                            onClick={() => handleTransition(c.id, 'activate')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 rounded-lg cursor-pointer transition-colors shadow-xs"
+                            disabled={busyId === c.id}
+                            onClick={() => handleTransition(c, 'activate')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 rounded-lg cursor-pointer transition-colors shadow-xs disabled:opacity-50"
                           >
                             <CheckCircle className="w-3 h-3" />
                             Activate
@@ -272,16 +289,18 @@ export const Challenges: React.FC = () => {
                           <>
                             <button
                               type="button"
+                              disabled={busyId === c.id}
                               onClick={() => handleOpenReviewQueue(c)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground rounded-lg cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground rounded-lg cursor-pointer transition-colors disabled:opacity-50"
                             >
                               <ClipboardCheck className="w-3 h-3 text-primary" />
                               Review
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleTransition(c.id, 'complete')}
-                              className="px-2.5 py-1 text-xs font-semibold border border-border hover:border-primary/50 text-foreground rounded-lg cursor-pointer transition-colors"
+                              disabled={busyId === c.id}
+                              onClick={() => handleTransition(c, 'complete')}
+                              className="px-2.5 py-1 text-xs font-semibold border border-border hover:border-primary/50 text-foreground rounded-lg cursor-pointer transition-colors disabled:opacity-50"
                             >
                               Complete
                             </button>
@@ -289,30 +308,43 @@ export const Challenges: React.FC = () => {
                         )}
                         <button
                           type="button"
+                          disabled={busyId === c.id}
                           onClick={() => setEditingChallenge(c)}
                           title="Edit"
-                          className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors"
+                          className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors disabled:opacity-50"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
-                        {c.status !== 'archived' && (
+                        {c.status !== 'archived' ? (
                           <button
                             type="button"
-                            onClick={() => handleTransition(c.id, 'archive')}
+                            disabled={busyId === c.id}
+                            onClick={() => handleTransition(c, 'archive')}
                             title="Archive"
-                            className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors"
+                            className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors disabled:opacity-50"
                           >
                             <Archive className="w-3.5 h-3.5" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyId === c.id}
+                            onClick={() => handleTransition(c, 'unarchive')}
+                            title="Restore to Draft"
+                            className="p-1.5 text-muted-foreground hover:text-foreground border border-border hover:bg-muted rounded-lg cursor-pointer transition-colors disabled:opacity-50"
+                          >
+                            <ArchiveRestore className="w-3.5 h-3.5" />
                           </button>
                         )}
                         {canDelete && (
                           <button
                             type="button"
+                            disabled={busyId === c.id}
                             onClick={() => handleDelete(c.id)}
-                          title="Delete"
-                          className="p-1.5 text-destructive hover:bg-destructive/10 border border-border hover:border-destructive/30 rounded-lg cursor-pointer transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
+                            title="Delete"
+                            className="p-1.5 text-destructive hover:bg-destructive/10 border border-border hover:border-destructive/30 rounded-lg cursor-pointer transition-colors disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </td>
