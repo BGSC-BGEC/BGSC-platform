@@ -17,8 +17,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Copy,
   Download,
   Eye,
+  Mail,
+  CheckSquare,
+  Square,
   X,
   UserCheck,
 } from "lucide-react"
@@ -29,6 +33,7 @@ import type { UserRole } from "@/types/admin"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { ContextMenu, copyText, useContextMenu, type ContextMenuEntry } from "@/components/ui/context-menu"
 import { Label } from "@/components/ui/label"
 import {
   Pagination,
@@ -132,6 +137,7 @@ export const UserTable: React.FC<UserTableProps> = ({
   ])
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const { menu, openMenu, closeMenu } = useContextMenu<{ user: User; isSelected: boolean; toggle: () => void }>()
 
   const columns = useMemo<ColumnDef<User>[]>(
     () => [
@@ -461,6 +467,13 @@ export const UserTable: React.FC<UserTableProps> = ({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
+                    onContextMenu={(e) =>
+                      openMenu(e, {
+                        user: row.original,
+                        isSelected: row.getIsSelected(),
+                        toggle: () => row.toggleSelected(),
+                      })
+                    }
                     className={cn(
                       "transition-colors hover:bg-muted/50 border-b border-border/60",
                       row.getIsSelected() && "bg-muted/70"
@@ -604,6 +617,50 @@ export const UserTable: React.FC<UserTableProps> = ({
           </Pagination>
         </div>
       </div>
+
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          header={`${menu.data.user.name} (@${menu.data.user.username})`}
+          onClose={closeMenu}
+          items={((): ContextMenuEntry[] => {
+            const { user, isSelected, toggle } = menu.data
+            return [
+              { label: "View Profile", icon: Eye, onSelect: () => onViewUser(user) },
+              {
+                label: isSelected ? "Deselect Row" : "Select Row",
+                icon: isSelected ? Square : CheckSquare,
+                onSelect: toggle,
+              },
+              { type: "separator" },
+              ...(user.email
+                ? [{ label: "Copy Email", icon: Mail, onSelect: () => copyText(user.email) }]
+                : []),
+              { label: "Copy Username", icon: Copy, onSelect: () => copyText(`@${user.username}`) },
+              { label: "Copy User ID", icon: Copy, onSelect: () => copyText(user.id) },
+              ...(onExportSelected
+                ? [
+                    { type: "separator" as const },
+                    {
+                      label:
+                        isSelected && selectedCount > 1
+                          ? `Export Selected (${selectedCount})`
+                          : "Export User",
+                      icon: Download,
+                      onSelect: () =>
+                        onExportSelected(
+                          isSelected && selectedCount > 1
+                            ? selectedRows.map((r) => r.original)
+                            : [user]
+                        ),
+                    },
+                  ]
+                : []),
+            ]
+          })()}
+        />
+      )}
     </div>
   )
 }

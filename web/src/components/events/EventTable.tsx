@@ -1,6 +1,8 @@
 import React from 'react'
+import { Copy, Eye } from 'lucide-react'
 import type { ClubEvent } from '../../types/event'
 import { rulesFor } from '../../types/event'
+import { ContextMenu, copyText, useContextMenu } from '../ui/context-menu'
 
 export interface EventTableProps {
     events: ClubEvent[]
@@ -8,6 +10,8 @@ export interface EventTableProps {
 }
 
 export const EventTable: React.FC<EventTableProps> = ({ events, onViewEvent }) => {
+    const { menu, openMenu, closeMenu } = useContextMenu<ClubEvent>()
+
     return (
     <div className="overflow-x-auto rounded border border-gray-200 bg-white">
         <table className="w-full text-left text-sm text-black border-collapse">
@@ -36,7 +40,11 @@ wider">
             </tr>
             ) : (
             events.map((event) => (
-                <tr key={event.id} className="hover:bg-gray-50 transition-colors">
+                <tr
+                    key={event.id}
+                    onContextMenu={(e) => openMenu(e, event)}
+                    className="hover:bg-gray-50 transition-colors"
+                >
                 <td className="p-4">
                     <div className="font-bold text-black">{event.title}</div>
                     <div className="text-xs text-gray-500 uppercase mt-0.5">
@@ -76,6 +84,20 @@ black hover:text-white transition-colors rounded"
             )}
         </tbody>
         </table>
+        {menu && (
+            <ContextMenu
+                x={menu.x}
+                y={menu.y}
+                header={menu.data.title}
+                onClose={closeMenu}
+                items={[
+                    { label: 'View Details', icon: Eye, onSelect: () => onViewEvent(menu.data) },
+                    { type: 'separator' },
+                    { label: 'Copy Event Title', icon: Copy, onSelect: () => copyText(menu.data.title) },
+                    { label: 'Copy Event ID', icon: Copy, onSelect: () => copyText(menu.data.id) },
+                ]}
+            />
+        )}
     </div>
     )
 }

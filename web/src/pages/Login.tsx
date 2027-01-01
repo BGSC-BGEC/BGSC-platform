@@ -14,9 +14,6 @@ interface LoginProps {
 
 const DEFAULT_ROLES: UserRole[] = ['coordinator', 'founder', 'core']
 const isMock = import.meta.env.VITE_USE_MOCK === 'true'
-const API_URL = (
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3000'
-).replace(/\/+$/, '')
 
 export const Login: React.FC<LoginProps> = ({
   title = 'BGSC Admin Console',
@@ -35,14 +32,6 @@ export const Login: React.FC<LoginProps> = ({
 
   const { login } = useAuthStore()
   const navigate = useNavigate()
-
-  const handleGoogle = () => {
-    const from = routeState?.from
-    const returnPath = from ? from.pathname + (from.search ?? '') : '/dashboard'
-    window.location.assign(
-      `${API_URL}/auth/google?state=${encodeURIComponent(returnPath)}`
-    )
-  }
 
   const handleSubmit = async (data: {
     email: string
@@ -78,15 +67,12 @@ export const Login: React.FC<LoginProps> = ({
         onSubmit={handleSubmit}
         errorMessage={errorMessage}
         onClearError={() => setErrorMessage(null)}
-        onGoogleLogin={handleGoogle}
         onBackToLanding={() => navigate('/')}
         onSignUp={() => setShowAccessModal(true)}
         availableRoles={availableRoles}
         selectedRole={role}
         onRoleChange={setRole}
         isMockMode={isMock}
-        showSocialButtons={true}
-        glassVariant="default"
       />
 
       {/* Request Access Info Modal */}

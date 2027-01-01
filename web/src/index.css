@@ -181,9 +181,9 @@
   }
 
   /* 4. Form Controls (Search, Filters, Dropdowns, Textareas) */
-  input:not([type="checkbox"]):not([type="radio"]),
-  select,
-  textarea {
+  input:not([type="checkbox"]):not([type="radio"]):not([data-plain-input]),
+  select:not([data-plain-input]),
+  textarea:not([data-plain-input]) {
     background-color: var(--bg-elevated) !important;
     border: 1px solid var(--border-strong) !important;
     color: var(--text-primary) !important;
@@ -199,9 +199,9 @@
     background-color: var(--bg-surface) !important;
     color: var(--text-primary) !important;
   }
-  input:focus,
-  select:focus,
-  textarea:focus {
+  input:not([data-plain-input]):focus,
+  select:not([data-plain-input]):focus,
+  textarea:not([data-plain-input]):focus {
     border-color: var(--accent) !important;
     outline: none !important;
     box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow) !important;

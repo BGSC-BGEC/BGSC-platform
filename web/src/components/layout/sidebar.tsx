@@ -93,7 +93,7 @@ export const Sidebar: React.FC = () => {
             type="button"
             onClick={toggleCollapsed}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden md:flex p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground bg-muted/30 hover:bg-muted/60 transition-colors cursor-pointer"
+            className="hidden md:flex p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
           >
             {collapsed ? (
               <ChevronRight className="w-3.5 h-3.5" />
@@ -106,7 +106,7 @@ export const Sidebar: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="flex md:hidden p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground bg-muted/30 hover:bg-muted/60 transition-colors cursor-pointer"
+            className="flex md:hidden p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -128,8 +128,8 @@ export const Sidebar: React.FC = () => {
                       : 'gap-3 px-3 py-2.5 w-full'
                   } ${
                     isActive
-                      ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400 font-semibold border border-orange-500/25'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/40 border border-transparent'
+                      ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400 font-semibold'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
                   }`
                 }
               >
@@ -146,18 +146,12 @@ export const Sidebar: React.FC = () => {
         <div className="border-t border-border p-3 shrink-0">
           {!collapsed ? (
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground px-1">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
+              <span className="inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500 shrink-0" />
               <span className="truncate font-mono">Systems operational</span>
             </div>
           ) : (
             <div className="flex justify-center" title="All systems operational">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
+              <span className="inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
             </div>
           )}
         </div>

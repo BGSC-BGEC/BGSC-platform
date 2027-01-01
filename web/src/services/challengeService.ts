@@ -261,7 +261,7 @@ export async function createChallenge(payload: {
 
 export async function transitionChallenge(
   id: string,
-  verb: 'activate' | 'complete' | 'archive'
+  verb: 'activate' | 'complete' | 'archive' | 'unarchive'
 ): Promise<ChallengeItem> {
   if (isMock) {
     await new Promise((resolve) => setTimeout(resolve, 150))
@@ -272,7 +272,9 @@ export async function transitionChallenge(
           ? 'active'
           : verb === 'complete'
             ? 'completed'
-            : 'archived'
+            : verb === 'unarchive'
+              ? 'draft'
+              : 'archived'
       return { ...item }
     }
     throw new Error('Challenge not found')
