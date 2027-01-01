@@ -143,7 +143,7 @@ export const DEFAULT_FEEDBACK_TICKETS: FeedbackTicket[] = [
     kind: 'feedback',
     category: 'bug',
     severity: 'medium',
-    subject: 'Activity points not credited after submitting Strava cycling activity',
+    subject: 'Activity points not credited after submitting campus cycling challenge proof',
     description:
       'I completed a 15km cycle ride this morning and submitted the GPX link, but my points ledger still shows the previous balance.',
     attachments: [

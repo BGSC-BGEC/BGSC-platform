@@ -64,12 +64,12 @@ const FEATURES: FeatureCard[] = [
     ],
   },
   {
-    title: 'Challenges & Strava',
+    title: 'Challenges & Quests',
     description:
-      'Take on active campus challenges, log progress, and link your Strava account to sync fitness runs automatically.',
+      'Take on active campus sports, esports, and fitness challenges, submit verified proof, and earn points toward Hall of Fame honours.',
     items: [
       { label: 'Active Challenges', icon: Home },
-      { label: 'Strava Sync', icon: Wifi },
+      { label: 'Verified Proofs', icon: Wifi },
       { label: 'Progress Tracking', icon: PieChart },
       { label: 'Reward Points', icon: FileText },
     ],

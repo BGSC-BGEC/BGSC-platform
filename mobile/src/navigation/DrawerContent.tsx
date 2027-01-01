@@ -222,7 +222,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
           <View style={styles.versionRow}>
             <BgscLogo size={18} />
             <Typography variant="mono" style={[styles.version, { color: glass.inactiveInk }]}>
-              BGSC 1.0.0
+              {`BITS Play 1.0.0${process.env.EXPO_PUBLIC_APP_ENV && process.env.EXPO_PUBLIC_APP_ENV !== 'production' ? ` · ${process.env.EXPO_PUBLIC_APP_ENV}` : ''}`}
             </Typography>
           </View>
         </ScrollView>

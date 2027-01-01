@@ -27,6 +27,7 @@ import { Typography } from '../../src/typography/Typography';
 import { FONT_FAMILIES } from '../../src/theme/typography';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { CosmicSpaceBackground, GlassCard } from '../../src/auth/CosmicSpaceView';
+import { LegalModal, type LegalDocKind } from '../../src/legal/LegalModal';
 
 type FieldErrors = { login?: string; password?: string };
 
@@ -42,6 +43,7 @@ export default function LoginScreen() {
   const [keepLoggedIn, setKeepLoggedIn] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [googleNotice, setGoogleNotice] = useState<string | null>(null);
+  const [legalDoc, setLegalDoc] = useState<LegalDocKind | null>(null);
 
   // Auth error drop when leaving screen
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,11 +184,29 @@ export default function LoginScreen() {
             </View>
           </GlassCard>
 
-          {/* Terms Footer */}
-          <Typography variant="bodySmall" color="textMuted" align="center" style={styles.footerNotice}>
-            BGSC Platform &bull; BITS Goa Sports & Esports Community
-          </Typography>
+          {/* Terms & Privacy Footer */}
+          <View style={styles.footerWrap}>
+            <Typography variant="bodySmall" color="textMuted" align="center" style={styles.footerNotice}>
+              BITS Play &bull; BGEC &amp; BGSC, BITS Pilani Goa
+            </Typography>
+            <View style={styles.legalLinksRow}>
+              <Pressable onPress={() => setLegalDoc('terms')} hitSlop={8} accessibilityRole="link">
+                <Typography variant="caption" color="primary" style={styles.legalLink}>
+                  Terms of Service
+                </Typography>
+              </Pressable>
+              <Typography variant="caption" color="textMuted">
+                &bull;
+              </Typography>
+              <Pressable onPress={() => setLegalDoc('privacy')} hitSlop={8} accessibilityRole="link">
+                <Typography variant="caption" color="primary" style={styles.legalLink}>
+                  Privacy Policy
+                </Typography>
+              </Pressable>
+            </View>
+          </View>
       </KeyboardAwareScrollView>
+      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
     </View>
   );
 }
@@ -260,8 +280,20 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 1,
   },
-  footerNotice: {
+  footerWrap: {
     marginTop: 8,
-    opacity: 0.7,
+    alignItems: 'center',
+    gap: 6,
+  },
+  footerNotice: {
+    opacity: 0.75,
+  },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  legalLink: {
+    textDecorationLine: 'underline',
   },
 });

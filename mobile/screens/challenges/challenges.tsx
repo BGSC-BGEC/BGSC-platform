@@ -120,7 +120,7 @@ export default function Challenges() {
           {c?.grants_hall_of_fame && <Typography color="primary" style={styles.meta}>Hall of Fame honour on approval</Typography>}
         </Pressable>;
       }}
-      ListFooterComponent={<View style={styles.footer}>{tab === 'available' && cursor && !loading ? <Button label="Load more challenges" variant="ghost" loading={more} onPress={() => void loadMore()} /> : null}<Button label="Connect Strava" variant="ghost" onPress={() => navigation.navigate('StravaConnect')} /></View>}
+      ListFooterComponent={tab === 'available' && cursor && !loading ? <View style={styles.footer}><Button label="Load more challenges" variant="ghost" loading={more} onPress={() => void loadMore()} /></View> : undefined}
     />
   </View>;
 }

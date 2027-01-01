@@ -11,7 +11,10 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.bgec.in"
+        "EXPO_PUBLIC_API_URL": "https://api-staging.bgec.in",
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://bgec.in/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://bgec.in/terms"
       }
     },
     "preview": {
@@ -22,6 +25,9 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api-staging.bgec.in",
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://bgec.in/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://bgec.in/terms",
         "CMAKE_BUILD_PARALLEL_LEVEL": "1"
       }
     },
@@ -33,7 +39,10 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.bgec.in",
+        "EXPO_PUBLIC_APP_ENV": "production",
         "EXPO_PUBLIC_ENABLE_PHONE_OTP": "true",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://bgec.in/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://bgec.in/terms",
         "CMAKE_BUILD_PARALLEL_LEVEL": "1"
       }
     },
@@ -44,7 +53,10 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.bgec.in",
+        "EXPO_PUBLIC_APP_ENV": "production",
         "EXPO_PUBLIC_ENABLE_PHONE_OTP": "true",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://bgec.in/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://bgec.in/terms",
         "CMAKE_BUILD_PARALLEL_LEVEL": "1"
       }
     }

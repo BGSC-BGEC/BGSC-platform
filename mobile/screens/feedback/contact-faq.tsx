@@ -14,7 +14,7 @@ import { useResponsive } from '../../src/responsive/useResponsive';
 
 const COORDINATORS = [
   { role: 'Overall Coordinator', team: 'BGSC Core Council', scope: 'General enquiries, partnerships & escalations' },
-  { role: 'Sports & FitSoc Head', team: 'Athletics & Leagues', scope: 'Tournaments, fixtures, refereeing & Strava' },
+  { role: 'Sports & FitSoc Head', team: 'Athletics & Leagues', scope: 'Tournaments, fixtures, refereeing & fitness challenges' },
   { role: 'Esports & Tech Head', team: 'BGEC & Dev', scope: 'Esports lobbies, brackets, challenges & app support' },
   { role: 'Events & Logistics Head', team: 'Operations', scope: 'Registrations, venues, teams & media moderation' },
 ] as const;

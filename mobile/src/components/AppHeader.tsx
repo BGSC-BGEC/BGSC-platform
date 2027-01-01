@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography } from '../typography/Typography';
 import { Icon } from '../icons/Icon';
 import { Avatar } from './Avatar';
-import { BgscLogo } from './BgscLogo';
+import { RotatingBrandLogo } from './brand/RotatingBrandLogo';
 import { useTheme } from '../theme/ThemeProvider';
 import { withAlpha } from '../theme/colors';
 import { FONT_FAMILIES } from '../theme/typography';
@@ -64,7 +64,7 @@ export function AppHeader({
     }, [showNotifications]),
   );
 
-  const isBrand = title === 'BGSC';
+  const isBrand = title === 'BGSC' || title === 'BITS Play';
   // Orange everywhere by default (section roots and pushed screens alike), so the app reads as one product.
   const brandTone = (tone ?? 'brand') === 'brand';
 
@@ -123,11 +123,7 @@ export function AppHeader({
 
       {isBrand ? (
         <View style={styles.brandTitleWrap}>
-          <BgscLogo size={26} style={styles.brandLogo} />
-          <Typography variant="h3" color={fg} style={styles.brandTitle}>
-            BGSC
-          </Typography>
-          <View style={[styles.brandDot, { backgroundColor: brandTone ? colors.white : colors.primary }]} />
+          <RotatingBrandLogo size="header" textColor={fg} />
         </View>
       ) : (
         <Typography variant="h3" color={fg} numberOfLines={1} style={styles.title}>

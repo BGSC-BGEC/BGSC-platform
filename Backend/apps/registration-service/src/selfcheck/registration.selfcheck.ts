@@ -120,7 +120,9 @@ async function main() {
         return (FormSubmission as any).findOneAndUpdate(...args);
     };
     const edited = await registrationService.updateRegistration(reg1._id, u1, { answers: { name: 'Edited', contact: 'one@example.com' } });
-    assert(edited.answers.name === 'Edited' && edited.answers.seed === 7, 'the owner edit never writes the admin answer');
+    assert(edited.answers.name === 'Edited' && edited.answers.seed === undefined, 'owner edit response redacts admin_only answers');
+    const storedAfterEdit = await registrationService.getRegistration(reg1._id);
+    assert(storedAfterEdit.answers.name === 'Edited' && storedAfterEdit.answers.seed === 7, 'the owner edit never writes the admin answer');
     const [a, b] = await Promise.allSettled([
         registrationService.cancelRegistration(reg1._id, as(u1)),
         registrationService.cancelRegistration(reg1._id, as(u1)),

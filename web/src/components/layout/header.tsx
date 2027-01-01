@@ -146,11 +146,11 @@ const SEARCH_PAGES: SearchEntry[] = [
   {
     id: 'page-challenges',
     label: 'Challenges',
-    description: 'Active challenges, participation, and Strava sync',
+    description: 'Active challenges, participations, and proof reviews',
     group: 'Pages',
     path: '/challenges',
     icon: Target,
-    keywords: ['challenge', 'strava', 'fitness', 'activity', 'participation', 'quest', 'streak', 'goal'],
+    keywords: ['challenge', 'fitness', 'activity', 'participation', 'quest', 'streak', 'goal'],
   },
   {
     id: 'page-hall-of-fame',

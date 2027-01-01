@@ -29,7 +29,7 @@ import { authorColor } from '../../src/components/AnnouncementCard';
 import { EventCard, eventCardData } from '../../src/components/EventCard';
 import { SectionHeader } from '../../src/components/SectionHeader';
 import { FilterChips } from '../../src/components/FilterChips';
-import { BgscLogo } from '../../src/components/BgscLogo';
+import { RotatingBrandLogo } from '../../src/components/brand/RotatingBrandLogo';
 import { GamingBackdrop } from '../../src/components/GamingBackdrop';
 import { AnimatedScrollView } from '../../src/components/reacticx/templates/parallax-header';
 import { DrawerSafeScrollView } from '../../src/navigation/drawerGesture';
@@ -58,8 +58,6 @@ import {
   isPinned,
   timeAgo,
 } from '../../src/utils/format';
-
-const WHATSAPP_URL = 'https://www.whatsapp.com/';
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
@@ -776,25 +774,7 @@ export default function Home() {
             </View>
           ) : null}
 
-          {/* WhatsApp community: a plain row */}
-          <Pressable
-            onPress={() => void Linking.openURL(WHATSAPP_URL)}
-            accessibilityRole="link"
-            style={({ pressed }) => [styles.plainRow, pressed && styles.rowPressed]}
-          >
-            <View style={[styles.rowIcon, { backgroundColor: colors.success }]}>
-              <Icon name="message" size={18} color="white" />
-            </View>
-            <View style={styles.flex}>
-              <Typography variant="body" color="text" style={styles.semibold}>
-                Join the BGSC WhatsApp
-              </Typography>
-              <Typography color="textMuted" style={styles.tiny}>
-                Announcements land there first
-              </Typography>
-            </View>
-            <Icon name="chevron-right" size={18} color="textMuted" />
-          </Pressable>
+          {/* WhatsApp community link(s) hidden cleanly for v1 until verified multi-community URLs are wired in 1.1+ */}
         </View>
       </AnimatedScrollView>
 
@@ -826,21 +806,10 @@ export default function Home() {
           pointerEvents="none"
           accessible
           accessibilityRole="header"
-          accessibilityLabel="BGSC"
+          accessibilityLabel="BITS Play"
         >
-          {/* The wordmark always shows; the logo mark joins it (like the avatar) only once
-              the hero has scrolled away, and the wordmark slides over to make room. */}
           <View style={styles.brandRow}>
-            {showBarIdentity ? (
-              <Reanimated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-                <BgscLogo size={30} />
-              </Reanimated.View>
-            ) : null}
-            <Reanimated.View layout={LinearTransition.duration(180)}>
-              <Typography color="text" style={styles.brandWordmark}>
-                BGSC
-              </Typography>
-            </Reanimated.View>
+            <RotatingBrandLogo size="header" showLogo={showBarIdentity} />
           </View>
         </View>
 

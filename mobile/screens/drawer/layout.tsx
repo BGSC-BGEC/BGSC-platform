@@ -43,7 +43,6 @@ import MyBids from '../events/my-bids';
 
 import Challenges from '../challenges/challenges';
 import ChallengeDetail from '../challenges/challenge-detail';
-import StravaConnect from '../strava/strava-connect';
 import Match from '../events/match';
 import Settings from '../profile/settings';
 import DeleteAccount from '../profile/delete-account';
@@ -58,16 +57,11 @@ import NotFoundScreen from '../not-found';
 const linking = {
   prefixes: ['bgsc://app', 'bgsc://'],
   config: {
-    screens: {
-      StravaConnect: 'settings/integrations',
-    },
+    screens: {},
   },
   // Google sign-in's redirect isn't a screen: the auth session or the fallback in DrawerLayout reads it.
   filter: (url: string) => !isGoogleCallbackUrl(url),
   getStateFromPath(path: string, options: any) {
-    if (path.split(/[?#]/)[0].replace(/^\//, '') === 'settings/integrations') {
-      return { routes: [{ name: 'App' }, { name: 'StravaConnect', params: { callbackUrl: path } }] };
-    }
     return getStateFromPath(path, options);
   },
 };
@@ -139,7 +133,6 @@ function LoggedInStack() {
       <Stack.Screen name="Points" component={History} />
       <Stack.Screen name="History" component={History} />
       <Stack.Screen name="ChallengeDetail" component={ChallengeDetail} />
-      <Stack.Screen name="StravaConnect" component={StravaConnect} />
 
       <Stack.Screen name="Profile" component={Profile} />
       <Stack.Screen name="EditProfile" component={EditProfile} />

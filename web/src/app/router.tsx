@@ -6,7 +6,6 @@ import { AdminLayout } from '../components/layout/adminLayout'
 const Landing = lazy(() => import('../pages/Landing'))
 const Login = lazy(() => import('../pages/Login'))
 const AuthCallback = lazy(() => import('../pages/AuthCallback'))
-const StravaIntegrations = lazy(() => import('../pages/StravaIntegrations'))
 const Dashboard = lazy(() => import('../pages/Dashboard'))
 const Users = lazy(() => import('../pages/Users'))
 const Events = lazy(() => import('../pages/Events'))
@@ -39,7 +38,6 @@ export const router = createBrowserRouter([
   { path: '/landing', element: withSuspense(Landing) },
   { path: '/login', element: withSuspense(Login) },
   { path: '/auth/callback', element: withSuspense(AuthCallback) },
-  { path: '/settings/integrations', element: withSuspense(StravaIntegrations) },
   { path: '/privacy', element: withSuspense(Privacy) },
   { path: '/terms', element: withSuspense(Terms) },
   {

@@ -1,23 +1,23 @@
 {
   "expo": {
-    "name": "Orbit",
+    "name": "BITS Play",
     "slug": "bgsc-platform",
     "version": "1.0.0",
     "scheme": "bgsc",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/images/orbit-icon.png",
+    "icon": "./assets/images/bits-play-icon.png",
     "splash": {
-      "image": "./assets/images/orbit-splash.png",
+      "image": "./assets/images/bits-play-splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0C0F1B"
+      "backgroundColor": "#131720"
     },
     "android": {
       "package": "in.bgsc.platform",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/orbit-adaptive-foreground.png",
-        "backgroundColor": "#0C0F1B"
+        "foregroundImage": "./assets/images/bits-play-adaptive-foreground.png",
+        "backgroundColor": "#131720"
       }
     },
     "ios": {
@@ -34,8 +34,8 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/orbit-notification-icon.png",
-          "color": "#F59E0B"
+          "icon": "./assets/images/bits-play-notification-icon.png",
+          "color": "#E07352"
         }
       ]
     ],

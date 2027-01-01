@@ -95,8 +95,8 @@ const SLIDES: { art: ArtName; kicker: string; title: string; body: string }[] = 
   {
     art: 'more',
     kicker: 'ALSO INSIDE',
-    title: 'Challenges, Strava and more.',
-    body: 'Team challenges, Strava-linked fitness goals, event photos and announcements the moment they drop.',
+    title: 'Challenges, Galleries and more.',
+    body: 'Team challenges, fitness & esports quests, event photos and announcements the moment they drop.',
   },
 ];
 
@@ -623,7 +623,7 @@ function CardShowcase() {
 
 const ALSO_INSIDE: { icon: DoodleName; title: string }[] = [
   { icon: 'bolt', title: 'Challenges' },
-  { icon: 'sneaker', title: 'Strava' },
+  { icon: 'sneaker', title: 'Fitness' },
   { icon: 'monitor', title: 'Media' },
   { icon: 'megaphone', title: 'Announcements' },
 ];

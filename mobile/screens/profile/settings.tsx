@@ -4,7 +4,6 @@ import { useNavigation } from '@react-navigation/native';
 import { ProfileLayout } from './profile-layout';
 import { usersRepository, type UserSettings } from '../../src/repositories/UsersRepository';
 import { notificationsRepository } from '../../src/repositories/NotificationsRepository';
-import { stravaRepository } from '../../src/repositories/StravaRepository';
 import { useAsyncResource } from '../../src/hooks/useAsyncResource';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { FONT_FAMILIES } from '../../src/theme/typography';
@@ -16,6 +15,7 @@ import { Skeleton } from '../../src/feedback/Skeleton';
 import { ErrorState } from '../../src/feedback/ErrorState';
 import { usePopup } from '../../src/popups/PopupProvider';
 import { getErrorMessage } from '../../src/api/client';
+import { LegalModal, PRIVACY_URL, TERMS_URL, type LegalDocKind } from '../../src/legal/LegalModal';
 
 const CATEGORY_LABELS = { announcement: 'Announcements', event: 'Events', challenge: 'Challenges', system: 'System' } as const;
 
@@ -29,9 +29,9 @@ export default function Settings() {
   const popup = usePopup();
   const profile = useAsyncResource(() => usersRepository.me(), []);
   const preferences = useAsyncResource(() => notificationsRepository.preferences(), []);
-  const strava = useAsyncResource(() => stravaRepository.status(), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [legalDoc, setLegalDoc] = useState<LegalDocKind | null>(null);
   const settings = profile.data?.settings;
   useEffect(() => { if (settings?.theme) setMode(settings.theme); }, [settings?.theme, setMode]);
   const change = async (body: Parameters<typeof usersRepository.settings>[0]) => {
@@ -45,14 +45,14 @@ export default function Settings() {
     try { preferences.setData(await notificationsRepository.updatePreferences({ in_app: { [key]: enabled } })); } catch (err) { setError(getErrorMessage(err)); } finally { setBusy(false); }
   };
   const openUrl = (url: string) => { void Linking.openURL(url).catch(err => setError(getErrorMessage(err))); };
-  const privacyUrl = process.env.EXPO_PUBLIC_PRIVACY_URL;
-  const termsUrl = process.env.EXPO_PUBLIC_TERMS_URL;
+  const privacyUrl = PRIVACY_URL;
+  const termsUrl = TERMS_URL;
 
   return (
     <ProfileLayout
       title="Settings"
       refreshing={profile.refreshing || preferences.refreshing}
-      onRefresh={() => { void profile.reload(); void preferences.reload(); void strava.reload(); }}
+      onRefresh={() => { void profile.reload(); void preferences.reload(); }}
     >
       {error && <ErrorState message={error} />}
       {profile.error && <ErrorState message={profile.error} onRetry={() => void profile.reload()} />}
@@ -110,17 +110,6 @@ export default function Settings() {
             )}
           </Section>
 
-          <Section title="Integrations">
-            <Row
-              title="Strava"
-              caption={strava.data?.connected ? 'Connected' : 'Connect your activities'}
-              value={strava.data?.connected ? 'On' : undefined}
-              last
-              onPress={() => navigation.navigate('StravaConnect')}
-            />
-            {strava.error && <ErrorState message={strava.error} onRetry={() => void strava.reload()} />}
-          </Section>
-
           <Section title="Security & data">
             <Row
               title="Change password"
@@ -129,23 +118,23 @@ export default function Settings() {
             />
             <Row
               title="Download my data"
-              caption="Request a copy of your BGSC account data"
-              onPress={() => void popup.info('Data export', 'Self-service data export will be enabled in the next release. Contact support via Feedback for an immediate copy.')}
+              caption="Request a copy of your BITS Play account data"
+              onPress={() => void popup.info('Data export', 'Email support@bgec.in from your registered address or submit a Feedback ticket for a copy of your account data.')}
             />
             <Row
               title="Privacy policy"
-              caption={privacyUrl ? undefined : 'Policy link has not been published yet.'}
-              external
-              onPress={privacyUrl ? () => openUrl(privacyUrl) : undefined}
+              caption={privacyUrl}
+              onPress={() => setLegalDoc('privacy')}
             />
             <Row
-              title="Terms"
-              caption={termsUrl ? undefined : 'Terms link has not been published yet.'}
-              external
+              title="Terms of Service"
+              caption={termsUrl}
               last
-              onPress={termsUrl ? () => openUrl(termsUrl) : undefined}
+              onPress={() => setLegalDoc('terms')}
             />
           </Section>
+
+          <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
 
           {/* Set apart at the end, in red, with no chevron decoration competing with it */}
           <Pressable

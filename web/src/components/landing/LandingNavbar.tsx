@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { PillButton } from './PillButton'
 import { GooeyText } from '@/components/ui/gooey-text-morphing'
+import { ROTATING_CLUBS } from '@/config/clubs'
 
-const BRAND_TEXTS = ['BITS Play', 'BGEC', 'BGSC']
-const BRAND_LOGOS = ['/bits-play-logo.webp', '/bgec-logo.png', '/bgsc-logo.webp']
+const BRAND_TEXTS = ROTATING_CLUBS.map((c) => c.name)
 
 const NAV_LINKS = [
   { label: 'Overview', href: '#overview' },
@@ -81,18 +81,18 @@ export const LandingNavbar: React.FC = () => {
             className="inline-flex items-center gap-2.5 select-none"
           >
             <div className="relative w-11 h-11 lg:w-[2.9vw] lg:h-[2.9vw] shrink-0">
-              {BRAND_LOGOS.map((src, idx) => (
+              {ROTATING_CLUBS.map((club, idx) => (
                 <img
-                  key={`${src}-${idx}`}
+                  key={club.id}
                   ref={(el) => {
                     logoRefs.current[idx] = el
                   }}
-                  src={src}
-                  alt={BRAND_TEXTS[idx]}
+                  src={club.logoPath}
+                  alt={club.name}
                   draggable={false}
                   style={{ opacity: idx === 0 ? 1 : 0 }}
                   className={`absolute inset-0 w-full h-full select-none pointer-events-none will-change-[opacity] ${
-                    src.includes('bits-play')
+                    club.isRoundedTile
                       ? 'object-cover rounded-xl'
                       : 'object-contain'
                   }`}

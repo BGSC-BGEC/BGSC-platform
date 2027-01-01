@@ -29,6 +29,7 @@ import { Icon } from '../../src/icons/Icon';
 import { Skeleton } from '../../src/feedback/Skeleton';
 import { ErrorState } from '../../src/feedback/ErrorState';
 import { formatNumber, formatDate, REGISTRATION_STATUS } from '../../src/utils/format';
+import { resolveMediaUrl } from '../../src/api/config';
 import { usePopup } from '../../src/popups/PopupProvider';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { FONT_FAMILIES } from '../../src/theme/typography';
@@ -150,7 +151,7 @@ export default function Profile() {
   const cardProps: PlayerCardViewProps = {
     fullName,
     username: person?.username ?? '',
-    avatarUrl: card?.avatar_url,
+    avatarUrl: resolveMediaUrl(card?.avatar_url),
     tier: card?.card_tier ?? 'Rookie',
     rating: card?.rating ?? 0,
     events: inputs?.participations ?? 0,

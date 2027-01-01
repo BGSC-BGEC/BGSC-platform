@@ -8,7 +8,7 @@ const ARTICLES = [
     gradient: 'linear-gradient(160deg, #2b1810 0%, #1d100b 55%, #0c0705 100%)',
   },
   {
-    title: 'Connecting Strava for Campus Challenges',
+    title: 'Completing Campus Fitness & Esports Challenges',
     gradient: 'linear-gradient(160deg, #ea580c 0%, #9a3412 60%, #1a0902 100%)',
   },
   {
@@ -46,7 +46,7 @@ export const ResourcesCarousel: React.FC = () => {
             Guides &amp; Highlights from BITS Play
           </h2>
           <p className="text-[4vw] sm:text-[2.4vw] min-[1026px]:text-[1.35vw] leading-[1.55] text-black/75 max-w-[540px] min-[1026px]:max-w-[30vw]">
-            Quick walkthroughs covering auctions, Strava sync, player cards, and how scoring works.
+            Quick walkthroughs covering auctions, challenges, player cards, and how scoring works.
           </p>
         </div>
 

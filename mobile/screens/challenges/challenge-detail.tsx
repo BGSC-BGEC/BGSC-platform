@@ -24,9 +24,8 @@ import { ApiError, getErrorMessage } from '../../src/api/client';
 import { resolveMediaUrl } from '../../src/api/config';
 import { challengesRepository, type ChallengeDetail as Detail, type Proof } from '../../src/repositories/ChallengesRepository';
 import { registrationRepository } from '../../src/repositories/RegistrationRepository';
-import { stravaRepository, type StravaActivity } from '../../src/repositories/StravaRepository';
 import type { Team } from '../../src/api/types';
-import { stravaActivityUrl, canSubmit, proofError } from '../../services/challengeLogic';
+import { canSubmit, proofError } from '../../services/challengeLogic';
 import { useAuth } from '../../store/auth';
 import { FONT_FAMILIES } from '../../src/theme/typography';
 import TargetWatermark from '../../assets/illustrations/challenge-target-watermark.svg';
@@ -53,7 +52,6 @@ export default function ChallengeDetail() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamOffset, setTeamOffset] = useState<number | null>(null);
   const [teamName, setTeamName] = useState('');
-  const [stravaActivities, setStravaActivities] = useState<StravaActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,11 +77,6 @@ export default function ChallengeDetail() {
       ]);
       const resolvedDetail: Detail = directParticipation ? { ...detail, my_participation: directParticipation } : detail;
       const teamRows = resolvedDetail.challenge.teaming.enabled && !resolvedDetail.my_participation ? await challengesRepository.teams(resolvedDetail.challenge._id) : [];
-      if (resolvedDetail.my_participation && resolvedDetail.challenge.submission.proof_types.includes('url')) {
-        stravaRepository.activities().then(res => {
-          if (request === version.current) setStravaActivities(res.activities.slice(0, 5));
-        }).catch(() => {});
-      }
       if (request !== version.current) return;
       setData(resolvedDetail); setTeams(teamRows); setTeamOffset(teamRows.length === 20 ? 20 : null);
     } catch (err) { if (request === version.current) setError(failure(err)); }
@@ -189,36 +182,6 @@ export default function ChallengeDetail() {
             {editable && c.submission.requires_proof && <>
               <SectionHeader title={p.submission ? 'Update proof' : 'Submit proof'} />
               {proofOptions.length === 0 ? <Typography color="textMuted">This challenge has no supported proof format. Please contact the organiser.</Typography> : <>
-                {c.submission.proof_types.includes('url') && stravaActivities.length > 0 && (
-                  <View style={styles.group}>
-                    <Typography variant="label" color="textMuted">Attach a synced Strava activity</Typography>
-                    {stravaActivities.map((actItem) => {
-                      const actUrl = stravaActivityUrl(actItem._id);
-                      if (!actUrl || (actItem._id.startsWith('demo-') && actItem.is_private)) return null;
-                      const attached = proofs.some((pr) => pr.type === 'url' && pr.value === actUrl);
-                      return (
-                        <ListRow
-                          key={actItem._id}
-                          icon="activity"
-                          title={actItem.name}
-                          subtitle={`${actItem.type} · ${(actItem.distance_meters / 1000).toFixed(1)} km · ${new Date(actItem.start_date).toLocaleDateString()}`}
-                          trailing={<Badge label={attached ? 'Attached' : 'Use link'} variant={attached ? 'success' : 'primary'} />}
-                          onPress={() => {
-                            setProofIssue(null);
-                            setProofs((current) => {
-                              if (current.some((pr) => pr.type === 'url' && pr.value === actUrl)) return current;
-                              const emptyIdx = current.findIndex((pr) => !pr.value.trim());
-                              if (emptyIdx >= 0) {
-                                return current.map((pr, idx) => idx === emptyIdx ? { type: 'url', value: actUrl, name: actItem.name } : pr);
-                              }
-                              return [...current, { type: 'url', value: actUrl, name: actItem.name }];
-                            });
-                          }}
-                        />
-                      );
-                    })}
-                  </View>
-                )}
                 {proofs.map((proof, index) => <View key={index} style={styles.group}><FilterChips options={proofOptions} value={proof.type} onChange={type => { setProofIssue(null); setProofs(current => current.map((item, i) => i === index ? { ...item, type: type as Proof['type'] } : item)); }} />
                   {proof.type === 'url' ? <TextInput label={`Proof link ${index + 1}`} value={proof.value} onChangeText={value => setProofs(current => current.map((item, i) => i === index ? { ...item, value } : item))} keyboardType="url" autoCapitalize="none" autoCorrect={false} placeholder="https://" maxLength={5000} /> : <TextArea label={`Proof ${index + 1}`} value={proof.value} onChangeText={value => setProofs(current => current.map((item, i) => i === index ? { ...item, value } : item))} maxLength={5000} showCharCount />}
                   {proofs.length > 1 && <Button label="Remove proof" variant="ghost" onPress={() => setProofs(current => current.filter((_, i) => i !== index))} />}
@@ -227,7 +190,6 @@ export default function ChallengeDetail() {
                 <TextArea label="Note for reviewers (optional)" value={notes} onChangeText={setNotes} maxLength={500} showCharCount />
                 {proofIssue && <ErrorState title="Check your proof" message={proofIssue} />}
                 <Button label={p.submission ? 'Resubmit proof' : 'Submit proof'} loading={busy} onPress={submit} />
-                <Button label="View Strava activities" variant="ghost" onPress={() => navigation.navigate('StravaConnect')} />
               </>}
             </>}
             {p.status === 'accepted' && !c.submission.requires_proof && <Typography color="textMuted">No proof upload is required. The organiser will review your participation.</Typography>}

@@ -27,7 +27,9 @@ type View_ = 'list' | 'timeline';
 
 const CATEGORIES: Array<{ label: string; value: CategoryFilter }> = [
   { label: 'All', value: 'all' },
-  ...(Object.keys(HOF_CATEGORY_LABELS) as HallOfFameCategory[]).map((value) => ({ label: HOF_CATEGORY_LABELS[value], value })),
+  ...(Object.keys(HOF_CATEGORY_LABELS) as HallOfFameCategory[])
+    .filter((value) => value !== 'sponsor_champion')
+    .map((value) => ({ label: HOF_CATEGORY_LABELS[value], value })),
 ];
 
 /** Width of a featured legend in the sideways row. */

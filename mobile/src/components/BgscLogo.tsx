@@ -1,18 +1,13 @@
 import React from 'react';
-import type { StyleProp, ImageStyle } from 'react-native';
-import { Image } from 'expo-image';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { View } from 'react-native';
+import { BitsPlayLogoSvg } from './brand/BitsPlayLogoSvg';
 
-const LOGO = require('../../assets/images/bgsc-logo.png');
-
-/** The round BGSC crest. Square; `size` is its width and height in points. */
-export function BgscLogo({ size = 32, style }: { size?: number; style?: StyleProp<ImageStyle> }) {
+/** Vector SVG BITS Play mark. Square; `size` is its width and height in points. */
+export function BgscLogo({ size = 32, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
   return (
-    <Image
-      source={LOGO}
-      style={[{ width: size, height: size }, style]}
-      contentFit="contain"
-      accessibilityLabel="BGSC logo"
-      accessible
-    />
+    <View style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
+      <BitsPlayLogoSvg size={size} showTile />
+    </View>
   );
 }

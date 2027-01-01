@@ -27,10 +27,10 @@ const FAQS = [
     ],
   },
   {
-    q: 'How do challenges, Strava sync, and points work?',
+    q: 'How do challenges and campus points work?',
     a: [
       'Every completed challenge, verified attendance check-in, and tournament result credits points to your account ledger and updates the season leaderboard automatically.',
-      'For fitness challenges, link your Strava account once inside the app to verify eligible runs and activities without manual screenshots.',
+      'Submit proof directly inside the app for sports, esports, fitness, or campus dev challenges — organizers verify submissions and award points plus Hall of Fame honours.',
     ],
   },
   {

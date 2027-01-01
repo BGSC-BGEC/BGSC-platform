@@ -57,7 +57,7 @@ const mockChallenges: ChallengeItem[] = [
   {
     id: 'chl-001',
     title: '100km Monthly Running Streak',
-    description: 'Log 100 kilometers of outdoor running within 30 days via Strava or GPS proof.',
+    description: 'Log 100 kilometers of outdoor running within 30 days with verified GPS split proof.',
     domain: 'sports',
     kind: 'physical',
     difficulty: 'hard',
@@ -110,7 +110,7 @@ const mockParticipations: ChallengeParticipation[] = [
     displayName: 'Arjun Sharma',
     status: 'under_review',
     proofText: 'Completed 104.2 km across 14 runs this month.',
-    proofUrl: 'https://strava.com/activities/mock-100km',
+    proofUrl: 'https://bgec.in/challenges/proof-100km',
     submittedAt: '2026-10-20',
   },
 ]
