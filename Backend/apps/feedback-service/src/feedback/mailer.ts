@@ -1,10 +1,10 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { config } from '@bgsc/shared';
 
-let transport: nodemailer.Transporter | null = null;
+let transport: Transporter | null = null;
 
 /** Lazy so a missing/invalid SMTP config only matters when a production mail is actually sent. */
-function getTransport(): nodemailer.Transporter | null {
+function getTransport(): Transporter | null {
     if (!config.smtp.host) return null;
     if (!transport) {
         transport = nodemailer.createTransport({

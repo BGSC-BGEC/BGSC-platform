@@ -14,7 +14,7 @@ import {
   VerifyPhoneOtpSchema,
 } from './auth.schemas';
 import { AuthService, digestsMatch, isSafeReturnPath, sha256 } from './auth.service';
-import nodemailer from 'nodemailer';
+import nodemailer, { type SendMailOptions } from 'nodemailer';
 import { MailerService, assertMailConfigured, useTransport } from './mailer.service';
 import { IUser, UserRole, config } from '@bgsc/shared';
 
@@ -165,7 +165,7 @@ void (async () => {
 
     const json = nodemailer.createTransport({ jsonTransport: true });
     const realSend = json.sendMail.bind(json);
-    json.sendMail = (async (m: nodemailer.SendMailOptions) => {
+    json.sendMail = (async (m: SendMailOptions) => {
       const info = await realSend(m);
       sent.push(String(info.message));
       return info;

@@ -50,6 +50,7 @@ COPY --from=builder --chown=app:app /app/packages/shared/dist ./packages/shared/
 COPY --from=builder --chown=app:app /app/packages/shared/package.json ./packages/shared/package.json
 COPY --from=builder --chown=app:app /app/apps/user-service/dist ./apps/user-service/dist
 COPY --from=builder --chown=app:app /app/apps/user-service/package.json ./apps/user-service/package.json
+COPY --from=builder --chown=app:app /app/apps/user-service/seed-assets ./apps/user-service/seed-assets
 COPY --from=builder --chown=app:app /app/apps/auth-service/dist ./apps/auth-service/dist
 COPY --from=builder --chown=app:app /app/apps/auth-service/package.json ./apps/auth-service/package.json
 COPY --from=builder --chown=app:app /app/apps/registration-service/dist ./apps/registration-service/dist

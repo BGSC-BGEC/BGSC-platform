@@ -1,10 +1,10 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { config } from '@bgsc/shared';
 
 /** Minutes a mailed code stays valid; the mail says so, so it lives here beside the text. */
 export const MAIL_CODE_TTL_MIN = 10;
 
-let transport: nodemailer.Transporter | null = config.smtp.host
+let transport: Transporter | null = config.smtp.host
   ? nodemailer.createTransport({
       host: config.smtp.host,
       port: config.smtp.port,
@@ -18,7 +18,7 @@ let transport: nodemailer.Transporter | null = config.smtp.host
   : null;
 
 /** Selfcheck seam: swap in nodemailer's jsonTransport (or null) without an SMTP server. */
-export function useTransport(t: nodemailer.Transporter | null): void {
+export function useTransport(t: Transporter | null): void {
   transport = t;
 }
 

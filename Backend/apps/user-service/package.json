@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@bgsc/shared": "1.0.0",
+    "bcrypt": "^6.0.0",
     "express": "^5.2.1",
     "mongoose": "^9.9.5",
     "zod": "^4.5.4"

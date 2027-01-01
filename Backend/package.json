@@ -18,7 +18,9 @@
     "//live-check": "Full stack on the host against a dropped-and-rebuilt bgsc_live DB (needs compose mongodb + redis): every route through the gateway plus cross-service journeys. ~3 min. Output in scripts/live-check/.run/.",
     "live-check": "bash scripts/live-check/stack.sh && node scripts/live-check/run.js; s=$?; bash scripts/live-check/stop.sh; exit $s",
     "//seed:founder": "One-time bootstrap: promotes the registered, active account FOUNDER_EMAIL to founder. In the image: docker compose run --rm -e FOUNDER_EMAIL=... user-service node apps/user-service/dist/scripts/seed-founder.js",
-    "seed:founder": "ts-node apps/user-service/src/scripts/seed-founder.ts"
+    "seed:founder": "ts-node apps/user-service/src/scripts/seed-founder.ts",
+    "//seed:staging": "Dev-only mock data seeder (hard-refuses non-staging DBs). In the image: docker compose run --rm user-service node apps/user-service/dist/scripts/seed-staging.js --reset",
+    "seed:staging": "ts-node apps/user-service/src/scripts/seed-staging.ts"
   },
   "keywords": [],
   "author": "Rubber_Duck",
