@@ -16,7 +16,7 @@ const DEFAULT_ROLES: UserRole[] = ['coordinator', 'founder', 'core']
 const isMock = import.meta.env.VITE_USE_MOCK === 'true'
 
 export const Login: React.FC<LoginProps> = ({
-  title = 'BGSC Admin Console',
+  title = 'BITS Play Admin Console',
   subtitle = 'Coordinators, Core Organizers & Founders Access',
   availableRoles = DEFAULT_ROLES,
 }) => {
@@ -110,7 +110,7 @@ export const Login: React.FC<LoginProps> = ({
 
               <div className="space-y-3 text-xs sm:text-[13px] text-neutral-300 leading-relaxed mb-6">
                 <p>
-                  The <strong className="text-white">BGSC Admin Console</strong> is restricted to verified event coordinators, founding team members, and tournament managers.
+                  The <strong className="text-white">BITS Play Admin Console</strong> is restricted to verified event coordinators, founding team members, and tournament managers.
                 </p>
                 <p>
                   If you are leading an upcoming collegiate esports tournament, sports cup, or live player auction, contact the campus founders committee with your department details to receive your access credentials.

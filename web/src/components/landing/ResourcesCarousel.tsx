@@ -43,7 +43,7 @@ export const ResourcesCarousel: React.FC = () => {
       <div className="max-w-[1600px] mx-auto px-[7%] lg:px-[5vw]">
         <div className="space-y-3">
           <h2 className="text-[8.5vw] sm:text-[6vw] min-[1026px]:text-[3.8vw] font-normal leading-[1.06] tracking-[-0.02em] text-black min-[1026px]:w-[55vw]">
-            Guides &amp; Highlights from BGSC
+            Guides &amp; Highlights from BITS Play
           </h2>
           <p className="text-[4vw] sm:text-[2.4vw] min-[1026px]:text-[1.35vw] leading-[1.55] text-black/75 max-w-[540px] min-[1026px]:max-w-[30vw]">
             Quick walkthroughs covering auctions, Strava sync, player cards, and how scoring works.

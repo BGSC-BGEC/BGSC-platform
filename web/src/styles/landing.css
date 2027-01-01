@@ -1,21 +1,8 @@
-/* Scoped styles for the Kyntra-style app landing page.
+/* Scoped styles for the BITS Play app landing page.
    Scoped under .kl-root so nothing leaks into the dark admin console. */
 
 .kl-root {
   --kl-primary: #ea580c;
-  --kl-primary-dark: #c2410c;
-  --kl-store-blue: #ea580c;
-  --kl-fill-blue: rgb(234, 88, 12);
-  --kl-timeline-blue: #ea580c;
-  --kl-timeline-text: #c2410c;
-  --kl-star: #12d415;
-  --kl-cta-bg: #f5f5f5;
-  --kl-card-dark: #0d0d0d;
-  --kl-ink: #000000;
-  --kl-ink-soft: #1a1a1a;
-  --kl-ink-body: #333333;
-  --kl-border-light: #e3e3e3;
-  --kl-track: #d1d5db;
 
   font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
   background-color: #ffffff;
@@ -50,12 +37,6 @@ html.dark .kl-root .bg-neutral-50 {
 html.dark .kl-root .bg-orange-50\/70 {
   background-color: rgba(255, 247, 237, 0.7) !important;
 }
-html.dark .kl-root .bg-\[\#f8f9fc\] {
-  background-color: #f8f9fc !important;
-}
-html.dark .kl-root .bg-\[\#f5f5f5\] {
-  background-color: #f5f5f5 !important;
-}
 html.dark .kl-root .text-black {
   color: #000000 !important;
 }
@@ -73,9 +54,6 @@ html.dark .kl-root .text-neutral-500 {
 }
 html.dark .kl-root .text-neutral-400 {
   color: #a3a3a3 !important;
-}
-html.dark .kl-root .text-neutral-700\/80 {
-  color: rgba(64, 64, 64, 0.8) !important;
 }
 html.dark .kl-root .text-\[\#1a1a1a\] {
   color: #1a1a1a !important;
@@ -128,10 +106,10 @@ html.dark .kl-root .divide-black > :not([hidden]) ~ :not([hidden]) {
   }
 }
 
-/* Smooth vertical fade on the giant hero watermark so it melts seamlessly into the blue gradient */
+/* Gentle bottom fade on the giant hero watermark — keeps upper 65% crisp, softly melts the bottom edge */
 .kl-watermark-fade {
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.7) 42%, rgba(0, 0, 0, 0.18) 76%, rgba(0, 0, 0, 0) 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.7) 42%, rgba(0, 0, 0, 0.18) 76%, rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.95) 58%, rgba(0, 0, 0, 0.35) 84%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.95) 58%, rgba(0, 0, 0, 0.35) 84%, rgba(0, 0, 0, 0) 100%);
 }
 
 /* Dark even cards inside #smarter */
@@ -217,14 +195,6 @@ html.dark .kl-root .divide-black > :not([hidden]) ~ :not([hidden]) {
 }
 .kl-no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-/* Mobile-safe override: avoid heavy backdrop-filter overdraw on low-end GPUs */
-@media (max-width: 767px) {
-  .kl-glass-mobile {
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
 }
 
 /* Respect reduced motion preferences */

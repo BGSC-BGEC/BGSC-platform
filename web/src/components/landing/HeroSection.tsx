@@ -8,27 +8,42 @@ export const HeroSection: React.FC = () => {
       id="top"
       className="relative w-full min-h-0 min-[1026px]:min-h-[112vh] kl-hero-bg overflow-x-clip"
     >
-      {/* Giant burnt-orange BGSC watermark melting smoothly into the gradient */}
+      {/* Giant burnt-orange BITS (vertical) + PLAY watermark — only the bottom edge melts smoothly into the background */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-x-0 top-[9.5vh] min-[1026px]:top-[15vh] flex justify-center overflow-hidden z-0 kl-watermark-fade"
+        className="pointer-events-none select-none absolute inset-x-0 top-[74px] min-[1026px]:top-[15vh] flex justify-center overflow-hidden z-0 kl-watermark-fade"
       >
-        <span
-          className="kl-heading font-bold uppercase tracking-[-0.03em] leading-[0.86] text-[24vw] min-[1026px]:text-[22.5vw] whitespace-nowrap"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(154, 52, 18, 0.78) 0%, rgba(194, 65, 12, 0.45) 55%, rgba(249, 115, 22, 0) 98%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
-        >
-          BGSC
-        </span>
+        <div className="relative inline-flex items-start">
+          <span
+            className="kl-heading font-extrabold uppercase leading-[0.8] tracking-[-0.02em] text-[8.8vw] min-[1026px]:text-[6.2vw] mr-[1.6vw] min-[1026px]:mr-[0.9vw] mt-[1.45vw] min-[1026px]:mt-[0.85vw] whitespace-nowrap"
+            style={{
+              writingMode: 'vertical-rl',
+              transform: 'rotate(180deg)',
+              background:
+                'linear-gradient(0deg, rgba(154, 52, 18, 0.62) 0%, rgba(124, 45, 18, 0.54) 70%, rgba(124, 45, 18, 0.36) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            BITS
+          </span>
+          <span
+            className="kl-heading font-bold uppercase tracking-[-0.03em] leading-[0.84] text-[33.5vw] min-[1026px]:text-[22.5vw] whitespace-nowrap"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(154, 52, 18, 0.56) 0%, rgba(124, 45, 18, 0.44) 60%, rgba(92, 28, 10, 0.18) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            PLAY
+          </span>
+        </div>
       </div>
 
       {/* Foreground 2-column grid */}
-      <div className="relative z-10 max-w-[1600px] mx-auto px-[6%] lg:px-[5vw] pt-[23vh] sm:pt-[25vh] pb-10 min-[1026px]:pt-[34vh] min-[1026px]:pb-[10vh]">
-        <div className="flex flex-col-reverse min-[1026px]:flex-row items-center min-[1026px]:items-start gap-10 min-[1026px]:gap-[7vw]">
+      <div className="relative z-10 max-w-[1600px] mx-auto px-[6%] lg:px-[5vw] pt-[196px] sm:pt-[268px] md:pt-[308px] pb-10 min-[1026px]:pt-[34vh] min-[1026px]:pb-[10vh]">
+        <div className="flex flex-col-reverse min-[1026px]:flex-row items-center min-[1026px]:items-start gap-8 min-[1026px]:gap-[7vw]">
           {/* Left: Metallic WebP Phone Mockup with subtle backlight halo */}
           <div className="relative w-[78%] max-w-[300px] min-[1026px]:w-[34%] min-[1026px]:max-w-none flex justify-center min-[1026px]:mt-[14vh]">
             <div

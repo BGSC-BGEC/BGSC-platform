@@ -29,7 +29,7 @@ export const PillButton: React.FC<PillButtonProps> = ({
 
   if (href) {
     return (
-      <a href={href} className={base}>
+      <a href={href} onClick={onClick} className={base}>
         <span>{label}</span>
         {arrow && <ArrowRight className="kl-pill-arrow w-[1.1em] h-[1.1em] shrink-0" />}
       </a>

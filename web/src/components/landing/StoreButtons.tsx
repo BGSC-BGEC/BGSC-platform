@@ -3,6 +3,8 @@ import React from 'react'
 interface StoreButtonsProps {
   className?: string
   compact?: boolean
+  /** Use crisp black App Store styling when placed on a solid orange background (e.g. footer). */
+  onOrange?: boolean
   appleHref?: string
   googleHref?: string
 }
@@ -22,8 +24,9 @@ const PlayMark = ({ className = 'w-5 h-5' }: { className?: string }) => (
 export const StoreButtons: React.FC<StoreButtonsProps> = ({
   className = '',
   compact = false,
-  appleHref = '#cta',
-  googleHref = '#cta',
+  onOrange = false,
+  appleHref = '#top',
+  googleHref = '#top',
 }) => {
   const size = compact
     ? 'h-11 px-4 gap-2 sm:min-w-[144px]'
@@ -39,7 +42,11 @@ export const StoreButtons: React.FC<StoreButtonsProps> = ({
         onClick={(e) => {
           if (appleHref === '#') e.preventDefault()
         }}
-        className={`inline-flex items-center justify-center rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white border border-[#c2410c]/30 shadow-[0_2px_10px_-2px_rgba(234,88,12,0.35)] transition-colors cursor-pointer whitespace-nowrap ${size}`}
+        className={`inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
+          onOrange
+            ? 'bg-black hover:bg-neutral-900 text-white border border-black shadow-[0_2px_10px_-2px_rgba(0,0,0,0.3)]'
+            : 'bg-[#ea580c] hover:bg-[#c2410c] text-white border border-[#c2410c]/30 shadow-[0_2px_10px_-2px_rgba(234,88,12,0.35)]'
+        } ${size}`}
       >
         <AppleMark className={iconSize} />
         <span className="flex flex-col leading-none text-left">

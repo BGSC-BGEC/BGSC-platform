@@ -63,7 +63,7 @@ export interface SpaceLoginProps {
 }
 
 export function SpaceLogin({
-  title = "BGSC Admin Console",
+  title = "BITS Play Admin Console",
   subtitle = "Coordinators, Core Organizers & Founders",
   onSubmit,
   onForgotPassword,
@@ -151,9 +151,9 @@ export function SpaceLogin({
       >
         <div className="flex flex-col items-center mb-6 text-center">
           <img
-            src="/bgsc-logo.png"
-            alt="BGSC"
-            className="w-12 h-12 mb-3 object-contain shrink-0 select-none"
+            src="/bits-play-logo.webp"
+            alt="BITS Play"
+            className="w-12 h-12 mb-3 rounded-xl object-cover shrink-0 select-none"
             draggable={false}
           />
           <h1 className="kl-heading text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-black">

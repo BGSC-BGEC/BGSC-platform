@@ -8,10 +8,8 @@ import { FeaturesStack } from '@/components/landing/FeaturesStack'
 import { SmarterTrack } from '@/components/landing/SmarterTrack'
 import { HowItWorksSection } from '@/components/landing/HowItWorksSection'
 import { TrustBanner } from '@/components/landing/TrustBanner'
-import { StoriesCarousel } from '@/components/landing/StoriesCarousel'
 import { ResourcesCarousel } from '@/components/landing/ResourcesCarousel'
 import { FaqAccordion } from '@/components/landing/FaqAccordion'
-import { FinalCta } from '@/components/landing/FinalCta'
 import { RevealFooter } from '@/components/landing/RevealFooter'
 
 export const Landing: React.FC = () => {
@@ -27,10 +25,8 @@ export const Landing: React.FC = () => {
         <SmarterTrack />
         <HowItWorksSection />
         <TrustBanner />
-        <StoriesCarousel />
         <ResourcesCarousel />
         <FaqAccordion />
-        <FinalCta />
       </main>
 
       <RevealFooter />

@@ -10,46 +10,42 @@ const STATS = [
 
 export const TrustBanner: React.FC = () => {
   return (
-    <section className="relative z-10 w-full bg-black py-16 lg:py-[6vw] px-[7%] lg:px-[10vw] flex items-center justify-center min-[1026px]:min-h-screen">
-      <div className="relative w-full max-w-[1440px] min-[1026px]:h-[74vh] min-h-[480px] rounded-[20px] lg:rounded-[1.6vw] overflow-hidden border border-white/10">
-        {/* Lightweight layered editorial photo-style backdrop (no heavy blur or external image) */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 80% 70% at 80% 20%, rgba(249, 115, 22, 0.52) 0%, transparent 60%), linear-gradient(135deg, #1c0f08 0%, #2a1409 45%, #0d0704 100%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-black/25"
-        />
-        <BDomeLineArt
-          color="#fb923c"
-          strokeWidth={1.6}
-          opacity={0.14}
-          className="absolute -bottom-2 right-0 w-[85%] max-w-[680px] h-auto"
-        />
+    <section className="relative z-10 w-full min-[1026px]:min-h-[88vh] min-h-[540px] overflow-hidden bg-black flex flex-col">
+      {/* Full-bleed warm dark glow backdrop */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 72% at 80% 24%, rgba(249, 115, 22, 0.44) 0%, transparent 62%), linear-gradient(135deg, #0d0704 0%, #1c0f08 45%, #070403 100%)',
+        }}
+      />
 
-        {/* Overlay content */}
-        <div className="relative z-10 h-full p-7 sm:p-10 lg:p-[3.5vw] flex flex-col justify-between gap-12">
-          <h2 className="text-[9vw] sm:text-[6vw] min-[1026px]:text-[3.8vw] font-normal leading-[1.06] tracking-[-0.02em] text-white min-[1026px]:w-[50%]">
-            Built for BITS Goa
-          </h2>
+      {/* Full-bleed BITS Goa B-Dome line art anchored bottom-right */}
+      <BDomeLineArt
+        color="#fb923c"
+        strokeWidth={1.6}
+        opacity={0.14}
+        className="absolute -bottom-3 right-0 lg:right-[2vw] w-[96vw] sm:w-[78vw] max-w-[920px] h-auto"
+      />
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8 lg:gap-[2.5vw]">
-            {STATS.map((stat) => (
-              <div key={stat.label}>
-                <div className="kl-heading text-4xl sm:text-5xl lg:text-[4vw] font-medium tracking-[-0.03em] text-white pb-3 border-b border-white/30">
-                  {stat.value}
-                </div>
-                <p className="mt-3 text-sm lg:text-[1.15vw] text-white/80 font-medium">
-                  {stat.label}
-                </p>
+      {/* Full-width content container aligned with the rest of the page */}
+      <div className="relative z-10 flex-1 max-w-[1600px] w-full mx-auto px-[7%] lg:px-[5vw] py-20 lg:py-[7vw] flex flex-col justify-between gap-16">
+        <h2 className="text-[10vw] sm:text-[6.5vw] min-[1026px]:text-[4.6vw] font-normal leading-[1.04] tracking-[-0.025em] text-white min-[1026px]:w-[48%]">
+          Built for BITS Goa
+        </h2>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 lg:gap-[3vw]">
+          {STATS.map((stat) => (
+            <div key={stat.label}>
+              <div className="kl-heading text-4xl sm:text-5xl lg:text-[4.2vw] font-medium tracking-[-0.03em] text-white pb-3 border-b border-white/25">
+                {stat.value}
               </div>
-            ))}
-          </div>
+              <p className="mt-3 text-sm lg:text-[1.15vw] text-white/80 font-medium">
+                {stat.label}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
     </section>

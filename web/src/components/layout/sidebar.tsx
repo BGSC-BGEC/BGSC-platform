@@ -74,10 +74,10 @@ export const Sidebar: React.FC = () => {
         <div className="h-[60px] flex items-center justify-between px-3.5 border-b border-border shrink-0">
           {!collapsed ? (
             <div className="flex items-center gap-2.5 select-none min-w-0">
-              <img src="/bgsc-logo.png" alt="BGSC" className="w-8 h-8 object-contain shrink-0 select-none" draggable={false} />
+              <img src="/bits-play-logo.webp" alt="BITS Play" className="w-8 h-8 rounded-lg object-cover shrink-0 select-none" draggable={false} />
               <div className="leading-tight min-w-0">
                 <div className="text-[13px] font-bold text-foreground tracking-tight truncate">
-                  BGSC
+                  BITS Play
                 </div>
                 <div className="text-[9px] font-mono tracking-widest text-muted-foreground uppercase">
                   Admin Console
@@ -85,7 +85,7 @@ export const Sidebar: React.FC = () => {
               </div>
             </div>
           ) : (
-            <img src="/bgsc-logo.png" alt="BGSC" className="w-8 h-8 mx-auto object-contain shrink-0 select-none" draggable={false} />
+            <img src="/bits-play-logo.webp" alt="BITS Play" className="w-8 h-8 mx-auto rounded-lg object-cover shrink-0 select-none" draggable={false} />
           )}
 
           {/* Desktop collapse toggle */}

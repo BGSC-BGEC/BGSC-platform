@@ -48,7 +48,7 @@ export const SmarterTrack: React.FC = () => {
     let targetX = 0
 
     const step = () => {
-      currentX += (targetX - currentX) * 0.085
+      currentX += (targetX - currentX) * 0.035
       if (Math.abs(targetX - currentX) < 0.25) {
         currentX = targetX
         track.style.transform = `translate3d(${currentX}px, 0, 0)`
@@ -93,15 +93,15 @@ export const SmarterTrack: React.FC = () => {
     <section
       id="smarter"
       ref={wrapperRef}
-      className="relative z-10 w-full bg-white min-[1026px]:h-[235vh] py-16 min-[1026px]:py-0"
+      className="relative z-10 w-full bg-white min-[1026px]:h-[480vh] py-16 min-[1026px]:py-0"
     >
-      <div className="min-[1026px]:sticky min-[1026px]:top-0 min-[1026px]:h-screen flex flex-col justify-center overflow-hidden">
-        {/* Header */}
-        <div className="max-w-[1600px] w-full mx-auto px-[7%] lg:px-[5vw] mb-10 lg:mb-[3.5vw] space-y-3">
-          <h2 className="text-[8.5vw] sm:text-[6vw] min-[1026px]:text-[3.8vw] font-normal leading-[1.06] tracking-[-0.02em] text-black min-[1026px]:w-[62%]">
-            Every Season Builds Your BGSC Profile
+      <div className="min-[1026px]:sticky min-[1026px]:top-0 min-[1026px]:h-screen flex flex-col justify-center overflow-x-hidden min-[1026px]:py-[5vh]">
+        {/* Header — split row matching Overview & Features so everything fits comfortably in 100vh */}
+        <div className="max-w-[1600px] w-full mx-auto px-[7%] lg:px-[5vw] mb-8 lg:mb-[3.5vh] flex flex-col min-[1026px]:flex-row justify-between items-start gap-4 min-[1026px]:gap-[6vw]">
+          <h2 className="text-[8.5vw] sm:text-[6vw] min-[1026px]:text-[3.4vw] font-normal leading-[1.06] tracking-[-0.02em] text-black min-[1026px]:w-[52%]">
+            Every Season Builds Your BITS Play Profile
           </h2>
-          <p className="text-[4vw] sm:text-[2.4vw] min-[1026px]:text-[1.35vw] leading-[1.55] text-black/75 max-w-[600px] min-[1026px]:max-w-[40vw]">
+          <p className="text-[4vw] sm:text-[2.4vw] min-[1026px]:text-[1.25vw] leading-[1.55] text-black/75 max-w-[600px] min-[1026px]:max-w-[32vw] min-[1026px]:text-right">
             Your matches, auction history, challenges, and points stay connected on one profile across every semester.
           </p>
         </div>
@@ -117,20 +117,20 @@ export const SmarterTrack: React.FC = () => {
               return (
                 <article
                   key={card.title}
-                  className={`max-[1025px]:snap-start w-[78vw] sm:w-[44vw] min-[1026px]:w-[28vw] min-[1026px]:max-w-[440px] aspect-[440/477] rounded-3xl min-[1026px]:rounded-xl p-6 sm:p-7 min-[1026px]:p-[2vw] flex flex-col justify-between shrink-0 text-white ${
+                  className={`max-[1025px]:snap-start w-[78vw] sm:w-[44vw] min-[1026px]:h-[52vh] min-[1026px]:w-auto min-[1026px]:max-w-[420px] aspect-[440/477] rounded-3xl min-[1026px]:rounded-xl p-6 sm:p-7 min-[1026px]:p-[2vw] flex flex-col justify-between shrink-0 text-white ${
                     card.dark ? 'kl-smarter-dark' : 'bg-[#ea580c]'
                   }`}
                 >
-                  <div className="h-[40%] flex items-start">
-                    <div className="w-12 h-12 min-[1026px]:w-[3.2vw] min-[1026px]:h-[3.2vw] rounded-xl bg-white/12 flex items-center justify-center">
-                      <Icon className="w-6 h-6 min-[1026px]:w-[1.6vw] min-[1026px]:h-[1.6vw] text-white" />
+                  <div className="h-[34%] flex items-start">
+                    <div className="w-12 h-12 min-[1026px]:w-[3vw] min-[1026px]:h-[3vw] rounded-xl bg-white/12 flex items-center justify-center">
+                      <Icon className="w-6 h-6 min-[1026px]:w-[1.5vw] min-[1026px]:h-[1.5vw] text-white" />
                     </div>
                   </div>
-                  <div className="space-y-3">
-                    <h3 className="text-2xl sm:text-3xl min-[1026px]:text-[2.2vw] font-normal leading-[1.15] tracking-[-0.02em]">
+                  <div className="space-y-2.5">
+                    <h3 className="text-2xl sm:text-3xl min-[1026px]:text-[1.9vw] font-normal leading-[1.15] tracking-[-0.02em]">
                       {card.title}
                     </h3>
-                    <p className="text-sm sm:text-base min-[1026px]:text-[1.1vw] leading-[1.55] text-white/85">
+                    <p className="text-sm sm:text-base min-[1026px]:text-[1vw] leading-[1.5] text-white/85">
                       {card.desc}
                     </p>
                   </div>

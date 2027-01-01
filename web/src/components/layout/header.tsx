@@ -409,7 +409,7 @@ export const Header: React.FC = () => {
             {/* Breadcrumb path */}
             <div className="flex items-center gap-1.5 text-xs select-none min-w-0">
               <span className="hidden sm:inline font-medium text-muted-foreground/75">
-                BGSC
+                BITS Play
               </span>
               <span className="hidden sm:inline text-muted-foreground/40">/</span>
               <span className="hidden lg:inline text-muted-foreground/75 font-medium">

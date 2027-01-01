@@ -4,19 +4,20 @@ import { Menu, X } from 'lucide-react'
 import { PillButton } from './PillButton'
 import { GooeyText } from '@/components/ui/gooey-text-morphing'
 
-const BRAND_TEXTS = ['BGSC', 'BGEC']
-const BRAND_LOGOS = ['/bgsc-logo.png', '/bgec-logo.png']
+const BRAND_TEXTS = ['BGSC', 'BGEC', 'BITS Play']
+const BRAND_LOGOS = ['/bgsc-logo.webp', '/bgec-logo.png', '/bits-play-logo.webp']
 
 const NAV_LINKS = [
   { label: 'Overview', href: '#overview' },
   { label: 'Features', href: '#features' },
   { label: 'How It Works', href: '#how-it-works' },
-  { label: 'Arenas', href: '#stories' },
+  { label: 'Guides', href: '#resources' },
   { label: 'FAQ', href: '#faq' },
 ]
 
 export const LandingNavbar: React.FC = () => {
   const [hidden, setHidden] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const logoRefs = useRef<(HTMLImageElement | null)[]>([])
 
@@ -42,6 +43,7 @@ export const LandingNavbar: React.FC = () => {
       ticking = true
       requestAnimationFrame(() => {
         const y = window.scrollY
+        setScrolled(y > 60)
         if (y > 90) {
           setHidden(y > lastY)
         } else {
@@ -59,10 +61,19 @@ export const LandingNavbar: React.FC = () => {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-transform duration-300 ease-out ${
+        className={`fixed inset-x-0 top-0 z-50 transition-[transform,padding] duration-300 ease-out ${
           hidden ? '-translate-y-full' : 'translate-y-0'
-        } px-[5%] lg:px-[3vw] py-4 lg:py-[1.1vw] max-[1025px]:bg-black/35 max-[1025px]:kl-glass-mobile lg:bg-transparent`}
+        } px-[5%] lg:px-[3vw] ${
+          scrolled ? 'py-2.5 lg:py-[0.65vw]' : 'py-4 lg:py-[1.1vw]'
+        }`}
       >
+        {/* Smoothly fading dark backdrop so white links stay 100% readable with zero text bleed */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 -z-10 bg-[#0d0d0f]/90 backdrop-blur-md border-b border-white/10 transition-opacity duration-300 ease-out ${
+            scrolled && !menuOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
         <div className="max-w-[1600px] mx-auto flex items-center justify-between">
           {/* Logo + frame-synced BGSC / BGEC morph */}
           <a
@@ -80,17 +91,21 @@ export const LandingNavbar: React.FC = () => {
                   alt={BRAND_TEXTS[idx]}
                   draggable={false}
                   style={{ opacity: idx === 0 ? 1 : 0 }}
-                  className="absolute inset-0 w-full h-full object-contain select-none pointer-events-none"
+                  className={`absolute inset-0 w-full h-full select-none pointer-events-none will-change-[opacity] ${
+                    src.includes('bits-play')
+                      ? 'object-cover rounded-xl'
+                      : 'object-contain'
+                  }`}
                 />
               ))}
             </div>
             <GooeyText
               texts={BRAND_TEXTS}
-              morphTime={1.2}
-              cooldownTime={1.4}
+              morphTime={1}
+              cooldownTime={1.6}
               onMorph={handleBrandMorph}
-              className="h-9 lg:h-[2.6vw] w-28 lg:w-[7vw] flex items-center"
-              textClassName="left-0 text-left kl-heading text-3xl md:text-3xl lg:text-[2.3vw] font-bold tracking-[-0.03em] text-white leading-none"
+              className="h-10 lg:h-[2.7vw] w-44 lg:w-[11vw]"
+              textClassName="whitespace-nowrap kl-heading text-[26px] sm:text-3xl lg:text-[2.2vw] font-bold tracking-[-0.03em] text-white leading-none"
             />
           </a>
 
@@ -117,7 +132,7 @@ export const LandingNavbar: React.FC = () => {
             </Link>
             <PillButton
               label="Get the App"
-              href="#cta"
+              href="#top"
               variant="white"
               className="px-[1.8vw] py-[0.8vw] text-[0.98vw]"
             />
@@ -153,10 +168,10 @@ export const LandingNavbar: React.FC = () => {
           <div className="space-y-3">
             <PillButton
               label="Get the App"
-              href="#cta"
-              variant="white"
+              href="#top"
+              variant="primary"
               onClick={() => setMenuOpen(false)}
-              className="w-full py-4 text-base"
+              className="w-full py-4 text-base font-semibold"
             />
             <Link
               to="/login"

@@ -17,7 +17,7 @@ const PLACEHOLDER_LABELS: Record<PhoneScreenVariant, string> = {
   dashboard: 'App Screenshot',
   room: 'Screen Preview',
   search: 'Screen Preview',
-  splash: 'BGSC App',
+  splash: 'BITS Play',
 }
 
 /**
@@ -62,20 +62,20 @@ export const PhoneMockup: React.FC<PhoneMockupProps> = ({
           ) : variant === 'splash' ? (
             <div className="flex flex-col items-center justify-center -mt-[35%] px-6 text-center">
               <img
-                src="/bgsc-logo.png"
-                alt="BGSC"
-                className="w-12 h-12 object-contain mb-2"
+                src="/bits-play-logo.webp"
+                alt="BITS Play"
+                className="w-16 h-16 rounded-2xl object-cover shadow-md mb-3"
                 draggable={false}
               />
-              <div className="kl-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#ea580c]">
-                BGSC
+              <div className="kl-heading text-3xl sm:text-4xl font-bold tracking-tight text-black">
+                BITS Play
               </div>
               <p className="mt-1 text-[10px] font-medium text-neutral-500">
-                BITS Goa Sports Community
+                by BGSC &amp; BGEC
               </p>
             </div>
           ) : (
-            <span className="text-[11px] font-medium tracking-wide uppercase">
+            <span className="px-2 text-center text-[8px] sm:text-[10px] min-[1026px]:text-[11px] leading-tight font-medium tracking-wide uppercase">
               {PLACEHOLDER_LABELS[variant]}
             </span>
           )}
